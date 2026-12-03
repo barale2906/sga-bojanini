@@ -60,7 +60,7 @@ class UpdateGenericProductUseCase
             reorderQuantity:   $data->reorderQuantity,
             minStock:          $data->minStock,
             maxStock:          $data->maxStock,
-            isActive:          $existing->isActive(),
+            isActive:          $data->isActive ?? $existing->isActive(),
         );
 
         return $this->repository->save($product);

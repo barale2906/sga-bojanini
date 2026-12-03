@@ -14,5 +14,6 @@ class ProductVariantData
         public readonly ?string $serieReference = null,
         public readonly ?string $usefulLife = null,
         public readonly ?string $riskLevel = null,
+        public readonly ?bool $isActive = null,
     ) {}
 }

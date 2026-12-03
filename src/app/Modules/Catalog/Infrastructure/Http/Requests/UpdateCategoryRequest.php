@@ -22,6 +22,7 @@ class UpdateCategoryRequest extends FormRequest
             'name'        => ['required', 'string', 'max:255'],
             'code'        => ['required', 'string', 'max:50', "unique:categories,code,{$id}"],
             'description' => ['nullable', 'string'],
+            'is_active'    => ['sometimes', 'boolean'],
         ];
     }
 

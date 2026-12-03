@@ -40,7 +40,7 @@ class UpdateSupplierUseCase
             email: $data->email,
             address: $data->address,
             notes: $data->notes,
-            isActive: $existing->isActive(),
+            isActive: $data->isActive ?? $existing->isActive(),
             supplierType: $data->supplierType,
         );
 

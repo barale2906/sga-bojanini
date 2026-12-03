@@ -31,6 +31,7 @@ class UpdateGenericProductRequest extends FormRequest
             'reorder_quantity'    => ['nullable', 'integer', 'min:0'],
             'min_stock'           => ['nullable', 'integer', 'min:0'],
             'max_stock'           => ['nullable', 'integer', 'min:0'],
+            'is_active'            => ['sometimes', 'boolean'],
         ];
     }
 

@@ -14,4 +14,17 @@ enum PurchaseOrderStatus: string
     case PartiallyReceived = 'partially_received';
     case Received = 'received';
     case Cancelled = 'cancelled';
+
+    /**
+     * Estados en los que la orden todavía espera algo (incluidos los borradores).
+     *
+     * @return array<int, string>
+     */
+    public static function unfinishedValues(): array
+    {
+        return array_map(
+            fn (self $status) => $status->value,
+            [self::Draft, self::PendingApproval, self::Approved, self::Sent, self::PartiallyReceived],
+        );
+    }
 }

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Modules\Warehouse\Infrastructure\Persistence;
 
+use App\Modules\Purchasing\Domain\Enums\PurchaseOrderStatus;
 use App\Modules\Warehouse\Domain\Repositories\WarehouseUsageRepositoryInterface;
 use App\Modules\Warehouse\Domain\ValueObjects\WarehouseUsage;
 use Illuminate\Database\Query\Builder;
@@ -11,9 +12,6 @@ use Illuminate\Support\Facades\DB;
 
 class EloquentWarehouseUsageRepository implements WarehouseUsageRepositoryInterface
 {
-    /** Estados en los que una orden todavía espera algo del almacén. */
-    private const OPEN_ORDER_STATUSES = ['draft', 'pending_approval', 'approved', 'sent', 'partially_received'];
-
     public function forWarehouse(int $warehouseId): WarehouseUsage
     {
         $summaryStock = DB::table('stock_summaries')
@@ -32,7 +30,7 @@ class EloquentWarehouseUsageRepository implements WarehouseUsageRepositoryInterf
                 ->count(),
             openPurchaseOrders: DB::table('purchase_orders')
                 ->where('warehouse_id', $warehouseId)
-                ->whereIn('status', self::OPEN_ORDER_STATUSES)
+                ->whereIn('status', PurchaseOrderStatus::unfinishedValues())
                 ->count(),
         );
     }

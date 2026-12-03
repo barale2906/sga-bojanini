@@ -18,6 +18,7 @@ use App\Modules\Auth\Domain\Repositories\UserRepositoryInterface;
 use App\Modules\Auth\Domain\Repositories\UserSignatureRepositoryInterface;
 use App\Modules\Auth\Infrastructure\Persistence\EloquentUserRepository;
 use App\Modules\Auth\Infrastructure\Persistence\EloquentUserSignatureRepository;
+use App\Modules\Catalog\Domain\Repositories\CatalogUsageRepositoryInterface;
 use App\Modules\Catalog\Domain\Repositories\CategoryRepositoryInterface;
 use App\Modules\Catalog\Domain\Repositories\GenericProductRepositoryInterface;
 use App\Modules\Catalog\Domain\Repositories\ProductClassificationRepositoryInterface;
@@ -27,6 +28,7 @@ use App\Modules\Catalog\Domain\Repositories\ProductSanitaryRegistrationRepositor
 use App\Modules\Catalog\Domain\Repositories\ProductVariantRepositoryInterface;
 use App\Modules\Catalog\Domain\Repositories\SupplierRepositoryInterface;
 use App\Modules\Catalog\Domain\Repositories\UnitOfMeasureRepositoryInterface;
+use App\Modules\Catalog\Infrastructure\Persistence\EloquentCatalogUsageRepository;
 use App\Modules\Catalog\Infrastructure\Persistence\EloquentCategoryRepository;
 use App\Modules\Catalog\Infrastructure\Persistence\EloquentGenericProductRepository;
 use App\Modules\Catalog\Infrastructure\Persistence\EloquentProductClassificationRepository;
@@ -109,6 +111,7 @@ class ModuleServiceProvider extends ServiceProvider
 
         // Catalog (Fase 3)
         CategoryRepositoryInterface::class => EloquentCategoryRepository::class,
+        CatalogUsageRepositoryInterface::class => EloquentCatalogUsageRepository::class,
         UnitOfMeasureRepositoryInterface::class => EloquentUnitOfMeasureRepository::class,
         GenericProductRepositoryInterface::class => EloquentGenericProductRepository::class,
         ProductVariantRepositoryInterface::class => EloquentProductVariantRepository::class,

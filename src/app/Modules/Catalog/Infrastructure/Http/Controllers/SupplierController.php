@@ -109,6 +109,7 @@ class SupplierController extends Controller
             address: $request->validated('address'),
             notes: $request->validated('notes'),
             supplierType: $request->validated('supplier_type') ?? 'both',
+            isActive: $request->has('is_active') ? $request->boolean('is_active') : null,
         );
 
         $entity = $useCase->execute($supplier, $data);

@@ -42,7 +42,7 @@ class UpdateCategoryUseCase
             name: $data->name,
             code: $data->code,
             description: $data->description,
-            isActive: $existing->isActive(),
+            isActive: $data->isActive ?? $existing->isActive(),
         );
 
         return $this->repository->save($category);
