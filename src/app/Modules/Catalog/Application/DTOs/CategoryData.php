@@ -11,5 +11,6 @@ class CategoryData
         public readonly string $name,
         public readonly string $code,
         public readonly ?string $description = null,
+        public readonly ?bool $isActive = null,
     ) {}
 }

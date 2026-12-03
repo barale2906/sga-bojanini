@@ -10,5 +10,6 @@ class UnitOfMeasureData
         public readonly string $name,
         public readonly string $abbreviation,
         public readonly bool $isBase = false,
+        public readonly ?bool $isActive = null,
     ) {}
 }

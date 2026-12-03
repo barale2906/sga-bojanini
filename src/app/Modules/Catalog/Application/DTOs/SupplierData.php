@@ -15,5 +15,6 @@ class SupplierData
         public readonly ?string $address = null,
         public readonly ?string $notes = null,
         public readonly string $supplierType = 'both',
+        public readonly ?bool $isActive = null,
     ) {}
 }

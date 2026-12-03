@@ -26,6 +26,7 @@ class UpdateSupplierRequest extends FormRequest
             'address'       => ['nullable', 'string'],
             'notes'         => ['nullable', 'string'],
             'supplier_type' => ['nullable', 'string', 'in:inventory,expense,both'],
+            'is_active'      => ['sometimes', 'boolean'],
         ];
     }
 

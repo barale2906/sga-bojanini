@@ -15,12 +15,13 @@ class UpdateUnitOfMeasureRequest extends FormRequest
 
     public function rules(): array
     {
-        $id = $this->route('unit_of_measure');
+        $id = $this->route('units_of_measure');
 
         return [
             'name'         => ['required', 'string', 'max:100'],
             'abbreviation' => ['required', 'string', 'max:10', "unique:units_of_measure,abbreviation,{$id}"],
             'is_base'      => ['nullable', 'boolean'],
+            'is_active'     => ['sometimes', 'boolean'],
         ];
     }
 

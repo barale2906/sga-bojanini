@@ -78,6 +78,7 @@ class ProductVariantController extends Controller
             serieReference:         $validated['serie_reference'] ?? null,
             usefulLife:             $validated['useful_life'] ?? null,
             riskLevel:              $validated['risk_level'] ?? null,
+            isActive: $request->has('is_active') ? $request->boolean('is_active') : null,
         ));
 
         return $this->success(

@@ -71,6 +71,7 @@ class UnitOfMeasureController extends Controller
             name: $request->validated('name'),
             abbreviation: $request->validated('abbreviation'),
             isBase: (bool) $request->validated('is_base', false),
+            isActive: $request->has('is_active') ? $request->boolean('is_active') : null,
         );
 
         $entity = $useCase->execute($unit_of_measure, $data);

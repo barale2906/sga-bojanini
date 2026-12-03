@@ -74,6 +74,7 @@ class CategoryController extends Controller
             name: $request->validated('name'),
             code: $request->validated('code'),
             description: $request->validated('description'),
+            isActive: $request->has('is_active') ? $request->boolean('is_active') : null,
         );
 
         $entity = $useCase->execute($category, $data);

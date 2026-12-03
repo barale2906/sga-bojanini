@@ -35,7 +35,7 @@ class UpdateUnitOfMeasureUseCase
             id: $id,
             name: $data->name,
             abbreviation: $data->abbreviation,
-            isActive: $existing->isActive(),
+            isActive: $data->isActive ?? $existing->isActive(),
             isBase: $data->isBase,
         );
 

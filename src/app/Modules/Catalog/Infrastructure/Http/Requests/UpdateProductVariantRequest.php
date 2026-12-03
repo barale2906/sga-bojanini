@@ -22,6 +22,7 @@ class UpdateProductVariantRequest extends FormRequest
             'serie_reference'         => ['nullable', 'string', 'max:150'],
             'useful_life'             => ['nullable', 'string', 'max:100'],
             'risk_level'              => ['nullable', 'string', 'max:100'],
+            'is_active'                => ['sometimes', 'boolean'],
         ];
     }
 

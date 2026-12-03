@@ -24,5 +24,6 @@ class GenericProductData
         public readonly int $reorderQuantity = 0,
         public readonly int $minStock = 0,
         public readonly int $maxStock = 0,
+        public readonly ?bool $isActive = null,
     ) {}
 }

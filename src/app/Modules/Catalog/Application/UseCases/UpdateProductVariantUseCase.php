@@ -35,7 +35,7 @@ class UpdateProductVariantUseCase
             serieReference:         $data->serieReference,
             usefulLife:             $data->usefulLife,
             riskLevel:              $data->riskLevel,
-            isActive:               $existing->isActive(),
+            isActive:               $data->isActive ?? $existing->isActive(),
         );
 
         return $this->repository->save($variant);

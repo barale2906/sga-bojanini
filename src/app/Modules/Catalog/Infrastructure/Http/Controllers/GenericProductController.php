@@ -191,6 +191,8 @@ class GenericProductController extends Controller
             reorderQuantity:   (int) ($validated['reorder_quantity'] ?? 0),
             minStock:          (int) ($validated['min_stock']        ?? 0),
             maxStock:          (int) ($validated['max_stock']        ?? 0),
+            // Solo la edición lo valida; al crear nace activo.
+            isActive:          isset($validated['is_active']) ? (bool) $validated['is_active'] : null,
         );
     }
 }
