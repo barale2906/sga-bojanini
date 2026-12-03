@@ -66,7 +66,7 @@ class SensorController extends Controller
         $code = $request->validated('code') ?: CodeGeneratorService::fromName($name);
 
         $data = new SensorData(
-            zoneId: $request->validated('zone_id'),
+            zoneId: (int) $request->validated('zone_id'),
             code: $code,
             name: $name,
             type: $request->validated('type'),

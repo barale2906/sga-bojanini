@@ -84,6 +84,21 @@ class SensorCalibrationTest extends TestCase
         Storage::disk('monitoreo')->assertExists($certificate->file_path);
     }
 
+    public function test_crear_sensor_con_certificado_acepta_la_zona_como_texto(): void
+    {
+        $zone = ZoneModel::where('code', 'ZR01')->first();
+
+        // En multipart (web y app) todos los campos llegan como texto.
+        $this->withHeaders($this->auth())->post('/api/v1/sensors', [
+            'zone_id'                => (string) $zone->id,
+            'name'                   => 'Termohigrómetro Nevera 3',
+            'type'                   => 'temperature',
+            'unit'                   => '°C',
+            'certificate_file'       => UploadedFile::fake()->create('cert.pdf', 50, 'application/pdf'),
+            'certificate_expires_at' => now()->addYear()->toDateString(),
+        ])->assertCreated()->assertJsonPath('data.zone.id', $zone->id);
+    }
+
     public function test_crear_sensor_sin_certificado_queda_como_sin_certificado(): void
     {
         $zone = ZoneModel::where('code', 'ZR01')->first();
