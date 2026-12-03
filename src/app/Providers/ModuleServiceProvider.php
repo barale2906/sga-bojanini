@@ -73,11 +73,13 @@ use App\Modules\Monitoring\Infrastructure\Persistence\EloquentUserSensorReposito
 use App\Modules\Warehouse\Domain\Repositories\CapacityRepositoryInterface;
 use App\Modules\Warehouse\Domain\Repositories\LocationRepositoryInterface;
 use App\Modules\Warehouse\Domain\Repositories\UserWarehouseRepositoryInterface;
+use App\Modules\Warehouse\Domain\Repositories\WarehouseUsageRepositoryInterface;
 use App\Modules\Warehouse\Domain\Repositories\WarehouseRepositoryInterface;
 use App\Modules\Warehouse\Domain\Repositories\ZoneRepositoryInterface;
 use App\Modules\Warehouse\Infrastructure\Persistence\EloquentCapacityRepository;
 use App\Modules\Warehouse\Infrastructure\Persistence\EloquentLocationRepository;
 use App\Modules\Warehouse\Infrastructure\Persistence\EloquentUserWarehouseRepository;
+use App\Modules\Warehouse\Infrastructure\Persistence\EloquentWarehouseUsageRepository;
 use App\Modules\Warehouse\Infrastructure\Persistence\EloquentWarehouseRepository;
 use App\Modules\Warehouse\Infrastructure\Persistence\EloquentZoneRepository;
 use Illuminate\Support\ServiceProvider;
@@ -103,6 +105,7 @@ class ModuleServiceProvider extends ServiceProvider
         LocationRepositoryInterface::class => EloquentLocationRepository::class,
         CapacityRepositoryInterface::class => EloquentCapacityRepository::class,
         UserWarehouseRepositoryInterface::class => EloquentUserWarehouseRepository::class,
+        WarehouseUsageRepositoryInterface::class => EloquentWarehouseUsageRepository::class,
 
         // Catalog (Fase 3)
         CategoryRepositoryInterface::class => EloquentCategoryRepository::class,

@@ -66,7 +66,7 @@ class SensorController extends Controller
         $code = $request->validated('code') ?: CodeGeneratorService::fromName($name);
 
         $data = new SensorData(
-            zoneId: $request->validated('zone_id'),
+            zoneId: (int) $request->validated('zone_id'),
             code: $code,
             name: $name,
             type: $request->validated('type'),
@@ -102,12 +102,19 @@ class SensorController extends Controller
         return $this->success($this->withOverview($entity, $overviewQuery), 'Detalle del sensor');
     }
 
-    public function update(int $sensor, UpdateSensorRequest $request, UpdateSensorUseCase $useCase, SensorOverviewQuery $overviewQuery): JsonResponse
-    {
+    public function update(
+        int $sensor,
+        UpdateSensorRequest $request,
+        UpdateSensorUseCase $useCase,
+        SensorOverviewQuery $overviewQuery,
+        SensorRepositoryInterface $repository,
+    ): JsonResponse {
         $this->assertSensorAccess($request->user(), $sensor);
 
         $name = $request->validated('name');
-        $code = $request->validated('code') ?: CodeGeneratorService::fromName($name);
+        // Sin `code` se conserva el actual: los dispositivos IoT identifican el equipo por él.
+        $code = $request->validated('code')
+            ?: ($repository->findById($sensor)?->getCode() ?? CodeGeneratorService::fromName($name));
 
         $data = new SensorData(
             zoneId: $request->validated('zone_id'),

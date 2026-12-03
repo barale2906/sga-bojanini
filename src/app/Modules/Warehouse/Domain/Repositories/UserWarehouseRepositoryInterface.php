@@ -33,6 +33,9 @@ interface UserWarehouseRepositoryInterface
      */
     public function syncForUser(int $userId, array $warehouseIds): array;
 
+    /** Asigna un almacén a un usuario sin quitarle los que ya tiene. */
+    public function assignWarehouseToUser(int $warehouseId, int $userId): void;
+
     /** Asigna un almacén a todos los usuarios que tengan el rol indicado. */
     public function assignWarehouseToUsersWithRole(int $warehouseId, string $roleName): void;
 }

@@ -70,6 +70,8 @@ return [
             'path' => storage_path('logs/laravel.log'),
             'level' => env('LOG_LEVEL', 'debug'),
             'days' => env('LOG_DAILY_DAYS', 14),
+            // En local escriben el log distintos usuarios (www-data y root).
+            'permission' => octdec((string) env('LOG_FILE_PERMISSION', '0644')),
             'replace_placeholders' => true,
         ],
 

@@ -24,7 +24,7 @@ class CreateWarehouseWithStructureUseCase
         private readonly UserWarehouseRepositoryInterface $userWarehouseRepository,
     ) {}
 
-    public function execute(WarehouseStructureData $data): Warehouse
+    public function execute(WarehouseStructureData $data, ?int $creatorId = null): Warehouse
     {
         if ($this->warehouseRepository->findByCode($data->code) !== null) {
             throw new \DomainException("Ya existe un almacén con el código '{$data->code}'.");
@@ -39,6 +39,10 @@ class CreateWarehouseWithStructureUseCase
         ));
 
         $this->userWarehouseRepository->assignWarehouseToUsersWithRole($warehouse->getId(), 'super_administrador');
+
+        if ($creatorId !== null) {
+            $this->userWarehouseRepository->assignWarehouseToUser($warehouse->getId(), $creatorId);
+        }
 
         foreach ($data->zones as $zoneData) {
             $zone = $this->createZone($warehouse->getId(), $zoneData);

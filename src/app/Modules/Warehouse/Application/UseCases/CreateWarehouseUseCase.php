@@ -16,7 +16,7 @@ class CreateWarehouseUseCase
         private readonly UserWarehouseRepositoryInterface $userWarehouseRepository,
     ) {}
 
-    public function execute(WarehouseData $data): Warehouse
+    public function execute(WarehouseData $data, ?int $creatorId = null): Warehouse
     {
         if ($this->repository->findByCode($data->code) !== null) {
             throw new \DomainException("Ya existe un almacén con el código '{$data->code}'.");
@@ -34,6 +34,11 @@ class CreateWarehouseUseCase
 
         // Todo almacén nuevo queda asignado por defecto al super_administrador.
         $this->userWarehouseRepository->assignWarehouseToUsersWithRole($saved->getId(), 'super_administrador');
+
+        // Y a quien lo creó, para que pueda verlo y completarlo.
+        if ($creatorId !== null) {
+            $this->userWarehouseRepository->assignWarehouseToUser($saved->getId(), $creatorId);
+        }
 
         return $saved;
     }

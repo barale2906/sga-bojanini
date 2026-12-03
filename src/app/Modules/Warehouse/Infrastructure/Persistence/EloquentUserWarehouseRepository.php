@@ -32,6 +32,11 @@ class EloquentUserWarehouseRepository implements UserWarehouseRepositoryInterfac
         return $user->warehouses()->pluck('warehouses.id')->all();
     }
 
+    public function assignWarehouseToUser(int $warehouseId, int $userId): void
+    {
+        UserModel::findOrFail($userId)->warehouses()->syncWithoutDetaching([$warehouseId]);
+    }
+
     public function assignWarehouseToUsersWithRole(int $warehouseId, string $roleName): void
     {
         UserModel::role($roleName)->get()->each(

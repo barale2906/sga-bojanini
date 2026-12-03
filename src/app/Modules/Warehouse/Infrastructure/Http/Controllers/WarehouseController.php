@@ -26,7 +26,9 @@ use App\Modules\Warehouse\Infrastructure\Http\Resources\LocationResource;
 use App\Modules\Warehouse\Infrastructure\Http\Resources\WarehouseResource;
 use App\Modules\Warehouse\Infrastructure\Http\Resources\WarehouseWithZonesResource;
 use App\Modules\Warehouse\Infrastructure\Http\Resources\ZoneResource;
+use App\Modules\Warehouse\Infrastructure\Persistence\Models\LocationModel;
 use App\Modules\Warehouse\Infrastructure\Persistence\Models\WarehouseModel;
+use App\Modules\Warehouse\Infrastructure\Persistence\Models\ZoneModel;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Controller;
@@ -64,7 +66,7 @@ class WarehouseController extends Controller
                 address: $request->validated('address'),
                 description: $request->validated('description'),
             );
-            $warehouse = $simpleUseCase->execute($data);
+            $warehouse = $simpleUseCase->execute($data, (int) $request->user()->id);
             return $this->created(new WarehouseResource($warehouse), 'Almacén creado exitosamente');
         }
 
@@ -76,7 +78,7 @@ class WarehouseController extends Controller
             zones: $this->buildZones($zonesInput),
         );
 
-        $warehouse = $structureUseCase->execute($data);
+        $warehouse = $structureUseCase->execute($data, (int) $request->user()->id);
 
         $model = WarehouseModel::with('zones.locations')->findOrFail($warehouse->getId());
 
@@ -99,13 +101,21 @@ class WarehouseController extends Controller
         );
     }
 
-    public function update(int $warehouse, UpdateWarehouseRequest $request, UpdateWarehouseUseCase $simpleUseCase, UpdateWarehouseWithStructureUseCase $structureUseCase): JsonResponse
-    {
+    public function update(
+        int $warehouse,
+        UpdateWarehouseRequest $request,
+        UpdateWarehouseUseCase $simpleUseCase,
+        UpdateWarehouseWithStructureUseCase $structureUseCase,
+        WarehouseRepositoryInterface $repository,
+    ): JsonResponse {
         $this->assertWarehouseAccess($request->user(), $warehouse);
 
         $zonesInput = $request->validated('zones');
         $name = $request->validated('name');
-        $code = $request->validated('code') ?: CodeGeneratorService::fromName($name);
+        // Sin `code` se conserva el actual.
+        $code = $request->validated('code')
+            ?: ($repository->findById($warehouse)?->getCode() ?? CodeGeneratorService::fromName($name));
+        $isActive = $request->has('is_active') ? $request->boolean('is_active') : null;
 
         if (empty($zonesInput)) {
             $data = new WarehouseData(
@@ -113,6 +123,7 @@ class WarehouseController extends Controller
                 code: $code,
                 address: $request->validated('address'),
                 description: $request->validated('description'),
+                isActive: $isActive,
             );
             $entity = $simpleUseCase->execute($warehouse, $data);
             return $this->success(new WarehouseResource($entity), 'Almacén actualizado exitosamente');
@@ -124,6 +135,7 @@ class WarehouseController extends Controller
             address: $request->validated('address'),
             description: $request->validated('description'),
             zones: $this->buildZones($zonesInput),
+            isActive: $isActive,
         );
 
         $structureUseCase->execute($warehouse, $data);
@@ -179,12 +191,16 @@ class WarehouseController extends Controller
     {
         return array_map(function (array $zone): UpsertZoneData {
             $zoneName = $zone['name'];
-            $zoneCode = ($zone['code'] ?? '') ?: CodeGeneratorService::fromName($zoneName);
+            $zoneCode = ($zone['code'] ?? '')
+                ?: $this->currentCode(ZoneModel::class, $zone['id'] ?? null)
+                ?: CodeGeneratorService::fromName($zoneName);
 
             $locations = array_map(
                 function (array $loc): UpsertLocationData {
                     $locName = $loc['name'];
-                    $locCode = ($loc['code'] ?? '') ?: CodeGeneratorService::fromName($locName);
+                    $locCode = ($loc['code'] ?? '')
+                        ?: $this->currentCode(LocationModel::class, $loc['id'] ?? null)
+                        ?: CodeGeneratorService::fromName($locName);
 
                     return new UpsertLocationData(
                         id: isset($loc['id']) ? (int) $loc['id'] : null,
@@ -211,6 +227,16 @@ class WarehouseController extends Controller
                 locations: $locations,
             );
         }, $zones);
+    }
+
+    /**
+     * Código que ya tiene una zona o ubicación existente, o `null` si es nueva.
+     *
+     * @param class-string<ZoneModel|LocationModel> $model
+     */
+    private function currentCode(string $model, int|string|null $id): ?string
+    {
+        return $id === null ? null : $model::find((int) $id)?->code;
     }
 
     /** Lista los usuarios con acceso explícito a un almacén. */
