@@ -22,6 +22,7 @@ class UpdateWarehouseRequest extends FormRequest
             'code'        => ['nullable', 'string', 'max:50', "unique:warehouses,code,{$id}"],
             'address'     => ['nullable', 'string'],
             'description' => ['nullable', 'string'],
+            'is_active'   => ['sometimes', 'boolean'],
 
             'zones'                              => ['nullable', 'array'],
             'zones.*.id'                         => ['nullable', 'integer', 'exists:zones,id'],

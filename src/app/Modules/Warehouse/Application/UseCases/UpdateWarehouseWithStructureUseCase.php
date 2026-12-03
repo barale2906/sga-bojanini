@@ -40,7 +40,7 @@ class UpdateWarehouseWithStructureUseCase
             code: $data->code,
             address: $data->address,
             description: $data->description,
-            isActive: $existing->isActive(),
+            isActive: $data->isActive ?? $existing->isActive(),
         ));
 
         foreach ($data->zones as $zoneData) {
