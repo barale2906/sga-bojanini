@@ -15,7 +15,7 @@ class ReorderSuggestionsNotification extends Notification
     use Queueable;
     use UsesSgaChannels;
 
-    /** Máximo de líneas en el mensaje (el resto se resume). */
+    /** Máximo de líneas guardadas en la notificación interna (el correo las lista todas). */
     private const MAX_LINES = 20;
 
     /**
@@ -47,14 +47,8 @@ class ReorderSuggestionsNotification extends Notification
             ->subject('Necesidad de compra: ' . count($this->suggestions) . ' producto(s) por reabastecer')
             ->greeting('Productos por reabastecer');
 
-        $lines = $this->lines();
-
-        foreach (array_slice($lines, 0, self::MAX_LINES) as $line) {
+        foreach ($this->lines() as $line) {
             $mail->line("• {$line}");
-        }
-
-        if (count($lines) > self::MAX_LINES) {
-            $mail->line('… y ' . (count($lines) - self::MAX_LINES) . ' más.');
         }
 
         return $mail;

@@ -10,6 +10,7 @@ use App\Modules\CostCenter\Domain\Enums\MedicalServiceType;
 use App\Modules\CostCenter\Domain\Repositories\MedicalServiceRepositoryInterface;
 use App\Modules\CostCenter\Domain\Repositories\PatientProcedureRecordRepositoryInterface;
 use App\Modules\CostCenter\Infrastructure\Persistence\Models\PatientProcedureRecordModel;
+use App\Modules\Inventory\Application\Services\LowStockAlertDigest;
 use App\Modules\Inventory\Application\UseCases\RegisterExitUseCase;
 use App\Modules\Auth\Infrastructure\Persistence\Models\UserModel;
 use App\Modules\Shared\Infrastructure\Notifications\ServiceOrderDiscountPendingNotification;
@@ -21,6 +22,7 @@ class CreateServiceOrderUseCase
         private readonly PatientProcedureRecordRepositoryInterface $recordRepo,
         private readonly MedicalServiceRepositoryInterface $serviceRepo,
         private readonly RegisterExitUseCase $registerExitUseCase,
+        private readonly LowStockAlertDigest $lowStockDigest,
     ) {}
 
     /**
@@ -33,7 +35,9 @@ class CreateServiceOrderUseCase
      */
     public function execute(ServiceOrderData $data, int $createdByUserId): array
     {
-        $records = DB::transaction(fn () => $this->persist($data, $createdByUserId));
+        $records = $this->lowStockDigest->batch(
+            fn () => DB::transaction(fn () => $this->persist($data, $createdByUserId)),
+        );
 
         $this->notifyApproversIfDiscounts($records);
 

@@ -6,6 +6,7 @@ namespace App\Modules\Integration\Application\UseCases;
 
 use App\Modules\Integration\Infrastructure\Jobs\SyncConsumptionToHCJob;
 use App\Modules\Integration\Infrastructure\Persistence\Models\ConsumptionRecordModel;
+use App\Modules\Inventory\Application\Services\LowStockAlertDigest;
 use App\Modules\Inventory\Application\UseCases\RegisterExitUseCase;
 use App\Modules\Inventory\Infrastructure\Persistence\Models\MovementDocumentModel;
 use Illuminate\Support\Facades\Auth;
@@ -15,6 +16,7 @@ class RegisterConsumptionUseCase
 {
     public function __construct(
         private readonly RegisterExitUseCase $exitUseCase,
+        private readonly LowStockAlertDigest $lowStockDigest,
     ) {}
 
     /**
@@ -29,6 +31,11 @@ class RegisterConsumptionUseCase
      * @return array{records: array<int, ConsumptionRecordModel>, total_items: int}
      */
     public function execute(array $data): array
+    {
+        return $this->lowStockDigest->batch(fn () => $this->register($data));
+    }
+
+    private function register(array $data): array
     {
         $records = [];
 

@@ -9,15 +9,17 @@ use Illuminate\Bus\Queueable;
 use Illuminate\Notifications\Messages\MailMessage;
 use Illuminate\Notifications\Notification;
 
+/** Resumen de los sensores en los que un mismo análisis detectó tendencia. */
 class ConditionTrendAlertNotification extends Notification
 {
     use Queueable;
     use UsesSgaChannels;
 
+    /**
+     * @param array<int, array{sensor_code: string, direction: string, confidence: string}> $trends
+     */
     public function __construct(
-        private readonly string $sensorCode,
-        private readonly string $direction,
-        private readonly string $confidence,
+        private readonly array $trends,
     ) {}
 
     public function via(object $notifiable): array
@@ -29,15 +31,30 @@ class ConditionTrendAlertNotification extends Notification
     {
         return [
             'type'    => 'condition_trend_alert',
-            'title'   => 'Tendencia en sensor',
-            'message' => "Sensor {$this->sensorCode}: tendencia {$this->direction} (confianza: {$this->confidence}).",
+            'title'   => 'Tendencias en sensores',
+            'message' => count($this->trends) === 1
+                ? $this->line($this->trends[0])
+                : count($this->trends) . ' sensores con tendencia detectada.',
+            'total'   => count($this->trends),
+            'items'   => $this->trends,
         ];
     }
 
     public function toMail(object $notifiable): MailMessage
     {
-        return (new MailMessage)
-            ->subject("Tendencia detectada: {$this->sensorCode}")
-            ->line("Tendencia {$this->direction} con confianza {$this->confidence}.");
+        $mail = (new MailMessage)
+            ->subject('Tendencias detectadas: ' . count($this->trends) . ' sensor(es)')
+            ->greeting('Tendencias en sensores');
+
+        foreach ($this->trends as $trend) {
+            $mail->line('• ' . $this->line($trend));
+        }
+
+        return $mail;
+    }
+
+    private function line(array $trend): string
+    {
+        return "Sensor {$trend['sensor_code']}: tendencia {$trend['direction']} (confianza: {$trend['confidence']}).";
     }
 }

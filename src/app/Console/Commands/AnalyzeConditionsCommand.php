@@ -16,7 +16,7 @@ use Illuminate\Support\Facades\Log;
  * Comando que analiza las tendencias de todos los sensores activos.
  *
  * Se ejecuta cada 30 minutos vía el Task Scheduler de Laravel.
- * Si detecta una tendencia, genera una notificación.
+ * Si detecta tendencias, envía una sola notificación con todos los sensores.
  *
  * Uso manual: php artisan sga:analyze-conditions
  */
@@ -35,7 +35,7 @@ class AnalyzeConditionsCommand extends Command
 
         $this->info("Analizando {$count} sensores activos...");
 
-        $alertsGenerated = 0;
+        $trends = [];
 
         foreach ($sensors as $sensor) {
             $result = $trendService->analyzeTrend(
@@ -48,15 +48,11 @@ class AnalyzeConditionsCommand extends Command
                 $direction = $result['overall_direction'] === 'up' ? 'ascendente' : 'descendente';
                 $this->warn("  ⚠ Sensor {$sensor->getCode()}: tendencia {$direction} (confianza: {$result['confidence']})");
 
-                $notificationService->notifyByType(
-                    'condition_trend_alert',
-                    new ConditionTrendAlertNotification(
-                        sensorCode: $sensor->getCode(),
-                        direction: $direction,
-                        confidence: (string) ($result['confidence'] ?? 'medium'),
-                    ),
-                );
-                $alertsGenerated++;
+                $trends[] = [
+                    'sensor_code' => $sensor->getCode(),
+                    'direction'   => $direction,
+                    'confidence'  => (string) ($result['confidence'] ?? 'medium'),
+                ];
 
                 Log::warning("Tendencia detectada en sensor {$sensor->getCode()}", $result);
             } else {
@@ -64,7 +60,11 @@ class AnalyzeConditionsCommand extends Command
             }
         }
 
-        $this->info("Análisis completado. Alertas generadas: {$alertsGenerated}");
+        if ($trends !== []) {
+            $notificationService->notifyByType('condition_trend_alert', new ConditionTrendAlertNotification($trends));
+        }
+
+        $this->info('Análisis completado. Sensores con tendencia: ' . count($trends));
 
         return self::SUCCESS;
     }

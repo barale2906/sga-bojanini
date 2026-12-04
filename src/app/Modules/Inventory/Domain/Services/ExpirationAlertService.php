@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Modules\Inventory\Domain\Services;
 
-use App\Modules\Inventory\Domain\Events\BatchExpiringSoon;
+use App\Modules\Inventory\Domain\Events\BatchesExpiringSoon;
 use App\Modules\Inventory\Infrastructure\Persistence\Models\BatchModel;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\DB;
@@ -31,15 +31,17 @@ class ExpirationAlertService
             ->where('quantity_available', '>', 0)
             ->whereDate('expiration_date', '<=', $alertDate)
             ->whereDate('expiration_date', '>=', Carbon::today())
+            ->orderBy('expiration_date')
             ->get();
 
-        foreach ($expiringBatches as $batch) {
-            event(new BatchExpiringSoon(
-                batchId: $batch->id,
-                productId: $batch->product_variant_id,
-                lotNumber: $batch->lot_number,
-                expirationDate: $batch->expiration_date->format('Y-m-d'),
-                daysUntilExpiry: (int) now()->diffInDays($batch->expiration_date, false),
+        if ($expiringBatches->isNotEmpty()) {
+            event(new BatchesExpiringSoon(
+                $expiringBatches->map(fn (BatchModel $batch) => [
+                    'batch_id'          => $batch->id,
+                    'lot_number'        => $batch->lot_number,
+                    'expiration_date'   => $batch->expiration_date->format('Y-m-d'),
+                    'days_until_expiry' => (int) Carbon::today()->diffInDays($batch->expiration_date),
+                ])->all(),
             ));
         }
 
