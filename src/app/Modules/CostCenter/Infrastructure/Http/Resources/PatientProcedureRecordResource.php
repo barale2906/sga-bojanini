@@ -45,7 +45,6 @@ class PatientProcedureRecordResource extends JsonResource
                 'service_date'         => $record->getServiceDate()->format('Y-m-d'),
                 'seller'               => $record->getSeller(),
                 'referrer'             => $record->getReferrer(),
-                'notes'                => $record->getNotes(),
                 'is_active'            => $record->isActive(),
             ];
         }
@@ -80,7 +79,6 @@ class PatientProcedureRecordResource extends JsonResource
             'service_date'         => $record->service_date?->format('Y-m-d'),
             'seller'               => $record->seller,
             'referrer'             => $record->referrer,
-            'notes'                => $record->notes,
             'is_active'            => $record->is_active,
         ];
     }
