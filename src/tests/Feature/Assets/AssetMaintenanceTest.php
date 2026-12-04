@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\Assets;
 
+use App\Modules\Assets\Application\UseCases\UploadAssetDocumentUseCase;
 use App\Modules\Assets\Infrastructure\Persistence\Models\AssetMaintenanceModel;
 use App\Modules\Assets\Infrastructure\Persistence\Models\AssetModel;
 use App\Modules\Catalog\Infrastructure\Persistence\Models\SupplierModel;
@@ -235,7 +236,7 @@ class AssetMaintenanceTest extends AssetTestCase
 
     public function test_soportes_opcionales_se_cargan_descargan_y_eliminan(): void
     {
-        Storage::fake('local');
+        Storage::fake(UploadAssetDocumentUseCase::DISK);
 
         $asset = $this->createAsset();
         $order = $this->withHeaders($this->auth())->postJson("/api/v1/assets/{$asset['id']}/maintenances", [
@@ -250,7 +251,7 @@ class AssetMaintenanceTest extends AssetTestCase
             'expires_at'     => now()->addYear()->toDateString(),
         ], ['Accept' => 'application/json'])->assertCreated()->json('data');
 
-        Storage::disk('local')->assertExists("assets/{$asset['id']}/" . basename(\App\Modules\Assets\Infrastructure\Persistence\Models\AssetDocumentModel::find($doc['id'])->file_path));
+        Storage::disk(UploadAssetDocumentUseCase::DISK)->assertExists("assets/{$asset['id']}/" . basename(\App\Modules\Assets\Infrastructure\Persistence\Models\AssetDocumentModel::find($doc['id'])->file_path));
 
         $this->withHeaders($this->auth())->getJson("/api/v1/assets/{$asset['id']}/documents?maintenance_id={$order['id']}")
             ->assertOk()->assertJsonCount(1, 'data');
@@ -263,7 +264,7 @@ class AssetMaintenanceTest extends AssetTestCase
 
     public function test_soporte_rechaza_tipos_no_permitidos_y_mantenimiento_ajeno(): void
     {
-        Storage::fake('local');
+        Storage::fake(UploadAssetDocumentUseCase::DISK);
 
         $asset = $this->createAsset();
         $other = $this->createAsset();

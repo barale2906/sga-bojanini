@@ -32,7 +32,7 @@ class PresentationConverterTest extends TestCase
 
         $converter = new PresentationConverter($repo);
 
-        $this->assertSame(200, $converter->toBase(1, 2));
+        $this->assertSame(200.0, $converter->toBase(1, 2));
     }
 
     public function test_from_base_requiere_division_exacta(): void

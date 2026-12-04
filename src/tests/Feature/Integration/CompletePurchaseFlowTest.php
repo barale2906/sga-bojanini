@@ -87,11 +87,13 @@ class CompletePurchaseFlowTest extends TestCase
             ->assertOk()
             ->assertJsonPath('data.status', 'received');
 
-        $this->assertDatabaseHas('stock_summaries', [
-            'product_variant_id' => $variant->id,
-            'warehouse_id'       => $setup['warehouse']->id,
-            'available_quantity' => 100,
+        // El inventario entra por el comprobante de entrada, no por la recepción.
+        $this->assertDatabaseHas('purchase_order_items', [
+            'id'                     => $itemId,
+            'quantity_received'      => 1,
+            'quantity_received_base' => 100,
         ]);
+        $this->assertDatabaseCount('stock_summaries', 0);
     }
 
     /**

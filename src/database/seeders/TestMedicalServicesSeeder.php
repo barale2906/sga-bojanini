@@ -4,11 +4,13 @@ declare(strict_types=1);
 
 namespace Database\Seeders;
 
+use App\Modules\CostCenter\Infrastructure\Persistence\Models\CostCenterModel;
 use App\Modules\CostCenter\Infrastructure\Persistence\Models\MedicalServiceModel;
 use Illuminate\Database\Seeder;
 
 /**
- * Fixtures de servicios médicos solo para el entorno de testing.
+ * Fixtures de servicios médicos y del centro de costo externo, solo para el
+ * entorno de testing.
  *
  * Nunca se ejecuta en producción ni staging — el guard al inicio lo garantiza.
  * Es llamado automáticamente por CostCenterSeeder cuando app()->environment('testing').
@@ -20,6 +22,16 @@ class TestMedicalServicesSeeder extends Seeder
         if (! app()->environment('testing')) {
             return;
         }
+
+        CostCenterModel::firstOrCreate(
+            ['code' => 'PAC'],
+            [
+                'name'        => 'Paciente',
+                'type'        => 'external',
+                'description' => 'Consumo de insumos facturado directamente al paciente',
+                'is_active'   => true,
+            ],
+        );
 
         $services = [
             ['code' => 'CONS',  'name' => 'Consulta Médica',      'description' => 'Consultas médicas generales y de especialidad'],
