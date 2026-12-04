@@ -96,6 +96,16 @@ class SuperAdminProtectionTest extends TestCase
         )->assertCreated();
     }
 
+    public function test_editar_sin_indicar_el_estado_no_reactiva_la_cuenta(): void
+    {
+        $target = $this->user('inactivo@example.test', ['is_active' => false]);
+
+        $this->putJson("/api/v1/users/{$target->id}", ['name' => 'Cambiado', 'email' => $target->email], $this->auth)
+            ->assertOk();
+
+        $this->assertFalse((bool) $target->fresh()->is_active);
+    }
+
     private function user(string $email, array $attributes = []): UserModel
     {
         return UserModel::create($attributes + [

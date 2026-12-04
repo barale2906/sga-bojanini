@@ -26,7 +26,7 @@ class UpdateUserUseCase
         $user->name = $data->name;
         $user->email = $data->email;
         $user->phone = $data->phone;
-        $user->is_active = $data->isActive;
+        $user->is_active = $data->isActive ?? $user->is_active;
 
         if ($data->password !== null) {
             $user->password = $data->password;

@@ -71,7 +71,7 @@ class UserController extends Controller
             email: $request->validated('email'),
             password: $request->validated('password'),
             phone: $request->validated('phone'),
-            isActive: $request->boolean('is_active', true),
+            isActive: $request->filled('is_active') ? $request->boolean('is_active') : null,
             roleIds: $request->validated('role_ids', []),
         );
 
@@ -100,7 +100,7 @@ class UserController extends Controller
             email: $request->validated('email'),
             password: $request->validated('password'),
             phone: $request->validated('phone'),
-            isActive: $request->boolean('is_active', true),
+            isActive: $request->filled('is_active') ? $request->boolean('is_active') : null,
             roleIds: $request->validated('role_ids', []),
         );
 
