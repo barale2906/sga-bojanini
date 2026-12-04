@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Modules\Catalog\Domain\Repositories;
 
 use App\Modules\Catalog\Domain\ValueObjects\ItemUsage;
+use App\Modules\Catalog\Domain\ValueObjects\PresentationUsage;
 use App\Modules\Catalog\Domain\ValueObjects\ReferenceUsage;
 
 /** Consulta qué sigue usando un registro del catálogo antes de eliminarlo. */
@@ -21,4 +22,6 @@ interface CatalogUsageRepositoryInterface
     public function forVariant(int $variantId): ItemUsage;
 
     public function forSupplier(int $supplierId): ItemUsage;
+
+    public function forPresentation(int $presentationId): PresentationUsage;
 }

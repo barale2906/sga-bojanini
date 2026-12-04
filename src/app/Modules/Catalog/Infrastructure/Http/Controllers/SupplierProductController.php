@@ -141,9 +141,11 @@ class SupplierProductController extends Controller
             return $this->error('La variante no está asignada a este proveedor', 404);
         }
 
+        // La referencia y la presentación se pueden dejar vacías; el resto no.
         $supplier->products()->updateExistingPivot($variantId, array_filter(
             $request->validated(),
-            fn ($v) => $v !== null
+            fn ($value, $field) => $value !== null || in_array($field, ['supplier_sku', 'product_presentation_id'], true),
+            ARRAY_FILTER_USE_BOTH
         ));
 
         $variant = $supplier->products()

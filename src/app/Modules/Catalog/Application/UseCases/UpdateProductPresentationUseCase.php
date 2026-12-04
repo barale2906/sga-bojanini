@@ -24,11 +24,22 @@ class UpdateProductPresentationUseCase
         }
 
         $payload = [
-            'parent_id'           => $data['parent_id'] ?? $existing->getParentId(),
+            // Un `null` explícito la devuelve al primer nivel; sin el campo se conserva.
+            'parent_id'           => array_key_exists('parent_id', $data) ? $data['parent_id'] : $existing->getParentId(),
             'factor_to_base'      => (int) ($data['factor_to_base'] ?? $existing->getFactorToBase()),
-            'quantity_per_parent' => $data['quantity_per_parent'] ?? $existing->getQuantityPerParent(),
+            'quantity_per_parent' => array_key_exists('quantity_per_parent', $data)
+                ? $data['quantity_per_parent']
+                : $existing->getQuantityPerParent(),
             'level'               => (int) ($data['level'] ?? $existing->getLevel()),
         ];
+
+        $reshaped = $payload['factor_to_base'] !== $existing->getFactorToBase()
+            || $payload['level'] !== $existing->getLevel();
+
+        // Los factores de las que dependen se calculan a partir de estos.
+        if ($reshaped && $this->presentationRepository->hasChildren($id)) {
+            throw new \DomainException('No se puede cambiar el factor ni el nivel de una presentación de la que dependen otras.');
+        }
 
         $this->hierarchyValidator->validate($payload, $id);
 

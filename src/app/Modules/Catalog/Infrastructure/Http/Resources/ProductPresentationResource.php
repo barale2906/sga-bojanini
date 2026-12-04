@@ -26,6 +26,7 @@ class ProductPresentationResource extends JsonResource
                 'level'               => $p->getLevel(),
                 'is_active'           => $p->isActive(),
                 'sort_order'          => $p->getSortOrder(),
+                ...($p->isPurchaseDefault() === null ? [] : ['is_purchase_default' => $p->isPurchaseDefault()]),
             ];
         }
 

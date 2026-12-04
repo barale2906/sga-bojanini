@@ -6,6 +6,7 @@ namespace App\Modules\Catalog\Infrastructure\Persistence;
 
 use App\Modules\Catalog\Domain\Repositories\CatalogUsageRepositoryInterface;
 use App\Modules\Catalog\Domain\ValueObjects\ItemUsage;
+use App\Modules\Catalog\Domain\ValueObjects\PresentationUsage;
 use App\Modules\Catalog\Domain\ValueObjects\ReferenceUsage;
 use App\Modules\Purchasing\Domain\Enums\PurchaseOrderStatus;
 use Illuminate\Database\Query\Builder;
@@ -64,6 +65,22 @@ class EloquentCatalogUsageRepository implements CatalogUsageRepositoryInterface
     public function forSupplier(int $supplierId): ItemUsage
     {
         return new ItemUsage(openPurchaseOrders: $this->openOrders()->where('supplier_id', $supplierId)->count());
+    }
+
+    public function forPresentation(int $presentationId): PresentationUsage
+    {
+        return new PresentationUsage(
+            children: DB::table('product_presentations')->where('parent_id', $presentationId)->count(),
+            products: DB::table('product_presentation as pp')
+                ->join('product_generics as g', 'pp.generic_product_id', '=', 'g.id')
+                ->where('pp.presentation_id', $presentationId)
+                ->whereNull('g.deleted_at')
+                ->count(),
+            // La llave foránea cuenta las líneas de cualquier orden.
+            inOrders: DB::table('purchase_order_items')->where('product_presentation_id', $presentationId)->exists()
+                || DB::table('consolidated_purchase_order_items')->where('product_presentation_id', $presentationId)->exists(),
+            supplierRelations: DB::table('product_variant_supplier')->where('product_presentation_id', $presentationId)->count(),
+        );
     }
 
     /** La llave foránea también cuenta los productos eliminados lógicamente. */

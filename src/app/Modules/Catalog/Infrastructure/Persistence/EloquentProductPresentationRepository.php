@@ -67,6 +67,11 @@ class EloquentProductPresentationRepository implements ProductPresentationReposi
         ProductPresentationModel::findOrFail($id)->delete();
     }
 
+    public function hasChildren(int $id): bool
+    {
+        return ProductPresentationModel::where('parent_id', $id)->exists();
+    }
+
     public function attachToProduct(
         int $presentationId,
         int $productId,
@@ -124,6 +129,8 @@ class EloquentProductPresentationRepository implements ProductPresentationReposi
             level: $model->level,
             isActive: (bool) $model->is_active,
             sortOrder: (int) $model->sort_order,
+            // Solo viene cuando se lee a través de un producto.
+            isPurchaseDefault: $model->pivot === null ? null : (bool) $model->pivot->is_purchase_default,
         );
     }
 }
