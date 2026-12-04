@@ -111,6 +111,19 @@ class PatientProcedureRecordUpdateTest extends TestCase
         $this->assertSame('3000000000', $after->patient_phone);
     }
 
+    /** Sin las notas en la respuesta, el formulario de edición las borraba. */
+    public function test_la_respuesta_incluye_las_notas(): void
+    {
+        $this->update(['notes' => 'Control en 8 días']);
+
+        $this->getJson("/api/v1/patient-procedure-records/{$this->record->id}", $this->auth)
+            ->assertOk()
+            ->assertJsonPath('data.notes', 'Control en 8 días');
+        $this->getJson('/api/v1/patient-procedure-records', $this->auth)
+            ->assertOk()
+            ->assertJsonFragment(['notes' => 'Control en 8 días']);
+    }
+
     public function test_los_campos_opcionales_ausentes_se_conservan(): void
     {
         $this->update();
