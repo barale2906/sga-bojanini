@@ -64,7 +64,7 @@ class ProcedurePriceController extends Controller
         $model = ProcedurePriceModel::where('medical_service_id', $procedure)->find($price);
 
         if ($model === null) {
-            return $this->error('Tarifa no encontrada', 404);
+            return $this->priceNotFound();
         }
 
         return $this->success(new ProcedurePriceResource($model), 'Detalle de la tarifa');
@@ -111,6 +111,10 @@ class ProcedurePriceController extends Controller
      */
     public function update(UpdateProcedurePriceRequest $request, int $procedure, int $price, UpdateProcedurePriceUseCase $useCase): JsonResponse
     {
+        if (! $this->belongsToProcedure($price, $procedure)) {
+            return $this->priceNotFound();
+        }
+
         $validated = $request->validated();
 
         $updated = $useCase->execute($price, new ProcedurePriceData(
@@ -136,8 +140,22 @@ class ProcedurePriceController extends Controller
      */
     public function destroy(int $procedure, int $price, DeleteProcedurePriceUseCase $useCase): JsonResponse
     {
+        if (! $this->belongsToProcedure($price, $procedure)) {
+            return $this->priceNotFound();
+        }
+
         $useCase->execute($price);
 
         return $this->noContent('Tarifa eliminada');
+    }
+
+    private function belongsToProcedure(int $price, int $procedure): bool
+    {
+        return ProcedurePriceModel::where('medical_service_id', $procedure)->whereKey($price)->exists();
+    }
+
+    private function priceNotFound(): JsonResponse
+    {
+        return $this->error('Tarifa no encontrada', 404);
     }
 }
