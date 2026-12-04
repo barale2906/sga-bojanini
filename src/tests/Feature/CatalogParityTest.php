@@ -241,15 +241,57 @@ class CatalogParityTest extends TestCase
         $this->remove("generic-products/{$productId}")->assertStatus(409);
     }
 
-    public function test_con_saldo_en_cero_y_ordenes_terminadas_si_se_eliminan(): void
+    public function test_con_historial_no_se_eliminan_aunque_no_queden_existencias_ni_ordenes_abiertas(): void
     {
         $productId = $this->product();
         $variantId = $this->variant($productId);
         $this->stock($variantId, 0);
         $this->orderItem($variantId, 'received');
 
+        $this->remove("generic-products/{$productId}/variants/{$variantId}")
+            ->assertStatus(409)
+            ->assertJsonPath('message', 'No se puede eliminar la variante porque tiene historial de movimientos o compras. Desactívela en su lugar.');
+        $this->remove("generic-products/{$productId}")
+            ->assertStatus(409)
+            ->assertJsonPath('message', 'No se puede eliminar el producto porque tiene historial de movimientos o compras y 1 variante. Desactívelo en su lugar.');
+    }
+
+    public function test_sin_registros_se_eliminan_la_variante_el_producto_y_el_proveedor(): void
+    {
+        $productId = $this->product();
+        $variantId = $this->variant($productId);
+
+        $this->remove("generic-products/{$productId}")
+            ->assertStatus(409)
+            ->assertJsonPath('message', 'No se puede eliminar el producto porque tiene 1 variante. Desactívelo en su lugar.');
         $this->remove("generic-products/{$productId}/variants/{$variantId}")->assertStatus(200);
         $this->remove("generic-products/{$productId}")->assertStatus(200);
+        $this->remove("suppliers/{$this->supplier()}")->assertStatus(200);
+    }
+
+    public function test_los_vinculos_entre_proveedor_y_variante_impiden_eliminar_ambos(): void
+    {
+        $productId = $this->product();
+        $variantId = $this->variant($productId);
+        $supplierId = $this->supplier();
+        DB::table('product_variant_supplier')->insert(['product_variant_id' => $variantId, 'supplier_id' => $supplierId]);
+
+        $this->remove("generic-products/{$productId}/variants/{$variantId}")
+            ->assertStatus(409)
+            ->assertJsonPath('message', 'No se puede eliminar la variante porque tiene 1 proveedor asociado. Desactívela en su lugar.');
+        $this->remove("suppliers/{$supplierId}")
+            ->assertStatus(409)
+            ->assertJsonPath('message', 'No se puede eliminar el proveedor porque tiene 1 variante asociada. Desactívelo en su lugar.');
+    }
+
+    public function test_no_se_elimina_una_categoria_con_subcategorias(): void
+    {
+        $parentId = $this->insert('categories', ['name' => 'Protección', 'code' => 'PRO']);
+        $this->insert('categories', ['name' => 'Guantes', 'code' => 'GUA', 'parent_id' => $parentId]);
+
+        $this->remove("categories/{$parentId}")
+            ->assertStatus(409)
+            ->assertJsonPath('message', 'No se puede eliminar la categoría porque está en uso por 1 subcategoría.');
     }
 
     public function test_un_componente_de_kit_no_se_elimina_mientras_el_kit_exista(): void
@@ -281,12 +323,14 @@ class CatalogParityTest extends TestCase
         $this->remove("suppliers/{$supplierId}")->assertStatus(409)->assertJsonPath('message', "No se puede eliminar el proveedor {$expected}");
     }
 
-    public function test_un_proveedor_sin_ordenes_abiertas_se_elimina(): void
+    public function test_un_proveedor_con_ordenes_terminadas_tampoco_se_elimina(): void
     {
         $supplierId = $this->supplier();
         $this->orderItem($this->variant($this->product()), 'cancelled', $supplierId);
 
-        $this->remove("suppliers/{$supplierId}")->assertStatus(200);
+        $this->remove("suppliers/{$supplierId}")
+            ->assertStatus(409)
+            ->assertJsonPath('message', 'No se puede eliminar el proveedor porque tiene compras, activos o mantenimientos registrados. Desactívelo en su lugar.');
     }
 
     // ── Presentaciones (B-12 a B-15) ─────────────────────────────────────────

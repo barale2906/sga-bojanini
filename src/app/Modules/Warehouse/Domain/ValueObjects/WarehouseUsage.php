@@ -14,14 +14,21 @@ class WarehouseUsage
         public readonly int $activeSensors = 0,
         public readonly int $pendingDocuments = 0,
         public readonly int $openPurchaseOrders = 0,
+        public readonly bool $hasMovements = false,
+        public readonly int $sensors = 0,
+        public readonly int $purchaseOrders = 0,
     ) {}
 
     /**
-     * @param string $subject Qué se intenta eliminar, con artículo ("el almacén").
+     * Primero se explica lo que está en operación; si no hay nada, lo que ya
+     * quedó registrado y también impide eliminar.
      *
-     * @throws \DomainException si sigue en uso, con los motivos
+     * @param string      $subject Qué se intenta eliminar, con artículo ("el almacén").
+     * @param string|null $advice  Qué hacer en lugar de eliminar, si solo queda historial.
+     *
+     * @throws \DomainException si está en uso o tiene registros, con los motivos
      */
-    public function assertFree(string $subject): void
+    public function assertFree(string $subject, ?string $advice = null): void
     {
         DeletionBlockers::assertNone($subject, 'tiene', [
             $this->hasStock ? 'existencias' : null,
@@ -29,5 +36,11 @@ class WarehouseUsage
             DeletionBlockers::counted($this->pendingDocuments, 'comprobante pendiente de firma', 'comprobantes pendientes de firma'),
             DeletionBlockers::openOrders($this->openPurchaseOrders),
         ]);
+
+        DeletionBlockers::assertNone($subject, 'tiene', [
+            $this->hasMovements ? 'historial de movimientos' : null,
+            DeletionBlockers::counted($this->sensors, 'equipo de monitoreo registrado', 'equipos de monitoreo registrados'),
+            DeletionBlockers::counted($this->purchaseOrders, 'orden de compra o gasto registrada', 'órdenes de compra o gasto registradas'),
+        ], $advice);
     }
 }

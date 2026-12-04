@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Modules\CostCenter\Infrastructure\Persistence\Models;
 
+use App\Modules\Inventory\Infrastructure\Persistence\Models\MovementDocumentModel;
 use App\Modules\Audit\Infrastructure\Traits\Auditable;
 use App\Modules\Inventory\Infrastructure\Persistence\Models\StockMovementModel;
 use Illuminate\Database\Eloquent\Model;
@@ -58,5 +59,15 @@ class MedicalServiceModel extends Model
     public function stockMovements(): HasMany
     {
         return $this->hasMany(StockMovementModel::class, 'service_id');
+    }
+
+    public function movementDocuments(): HasMany
+    {
+        return $this->hasMany(MovementDocumentModel::class, 'service_id');
+    }
+
+    public function clinicalTemplates(): HasMany
+    {
+        return $this->hasMany(ClinicalTemplateModel::class, 'medical_service_id');
     }
 }

@@ -20,7 +20,7 @@ class DeleteGenericProductUseCase
             throw new \DomainException('Producto genérico no encontrado.');
         }
 
-        $this->usage->forProduct($id)->assertFree('el producto');
+        $this->usage->forProduct($id)->assertFree('el producto', 'Desactívelo en su lugar.');
 
         $this->repository->delete($id);
     }

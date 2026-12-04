@@ -13,6 +13,7 @@ class ReferenceUsage
         public readonly int $products = 0,
         public readonly int $deletedProducts = 0,
         public readonly int $presentations = 0,
+        public readonly int $subcategories = 0,
     ) {}
 
     /** @throws \DomainException si está en uso, con los motivos */
@@ -21,6 +22,7 @@ class ReferenceUsage
         $reasons = [
             DeletionBlockers::counted($this->products, 'producto', 'productos'),
             DeletionBlockers::counted($this->presentations, 'presentación', 'presentaciones'),
+            DeletionBlockers::counted($this->subcategories, 'subcategoría', 'subcategorías'),
         ];
 
         // Solo se mencionan los eliminados cuando son el único rastro visible.

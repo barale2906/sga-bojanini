@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Modules\CostCenter\Infrastructure\Persistence\Models;
 
+use App\Modules\Purchasing\Infrastructure\Persistence\Models\PurchaseOrderModel;
+use App\Modules\Inventory\Infrastructure\Persistence\Models\MovementDocumentModel;
 use App\Modules\Audit\Infrastructure\Traits\Auditable;
 use App\Modules\Inventory\Infrastructure\Persistence\Models\StockMovementModel;
 use Illuminate\Database\Eloquent\Model;
@@ -35,5 +37,15 @@ class CostCenterModel extends Model
     public function stockMovements(): HasMany
     {
         return $this->hasMany(StockMovementModel::class, 'cost_center_id');
+    }
+
+    public function movementDocuments(): HasMany
+    {
+        return $this->hasMany(MovementDocumentModel::class, 'cost_center_id');
+    }
+
+    public function purchaseOrders(): HasMany
+    {
+        return $this->hasMany(PurchaseOrderModel::class, 'cost_center_id');
     }
 }

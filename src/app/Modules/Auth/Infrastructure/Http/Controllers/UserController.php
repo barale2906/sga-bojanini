@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Modules\Auth\Infrastructure\Http\Controllers;
 
+use App\Modules\Auth\Application\Services\UserDeletionGuard;
 use App\Modules\Auth\Application\DTOs\UserData;
 use App\Modules\Auth\Application\Services\SuperAdminProtection;
 use App\Modules\Auth\Application\UseCases\CreateUserUseCase;
@@ -109,7 +110,12 @@ class UserController extends Controller
         return $this->success(new UserResource($user), 'Usuario actualizado exitosamente');
     }
 
-    public function destroy(Request $request, int $id, SuperAdminProtection $protection): JsonResponse
+    public function destroy(
+        Request $request,
+        int $id,
+        SuperAdminProtection $protection,
+        UserDeletionGuard $guard,
+    ): JsonResponse
     {
         $user = UserModel::find($id);
 
@@ -122,6 +128,7 @@ class UserController extends Controller
         }
 
         $protection->assertCanManage($request->user(), $user);
+        $guard->assertNoRecords($user->id);
 
         $user->delete();
 

@@ -188,7 +188,7 @@ class WarehouseParityTest extends TestCase
         $this->asAdmin()->deleteJson("/api/v1/warehouses/{$this->warehouse->id}")->assertStatus(200);
     }
 
-    public function test_no_se_elimina_con_equipos_activos(): void
+    public function test_no_se_elimina_con_equipos_activos_ni_desactivados(): void
     {
         $sensor = $this->sensor();
 
@@ -199,7 +199,9 @@ class WarehouseParityTest extends TestCase
 
         $sensor->update(['is_active' => false]);
 
-        $this->asAdmin()->deleteJson("/api/v1/zones/{$this->zone->id}")->assertStatus(200);
+        $this->asAdmin()->deleteJson("/api/v1/zones/{$this->zone->id}")
+            ->assertStatus(409)
+            ->assertJsonPath('message', 'No se puede eliminar la zona porque tiene 1 equipo de monitoreo registrado.');
     }
 
     public function test_no_se_elimina_un_almacen_con_comprobantes_pendientes_de_origen(): void
@@ -228,10 +230,38 @@ class WarehouseParityTest extends TestCase
             ->assertJsonPath('message', 'No se puede eliminar el almacén porque tiene existencias, 1 equipo de monitoreo activo y 1 orden de compra o gasto sin terminar.');
     }
 
-    public function test_las_ordenes_terminadas_no_impiden_eliminar(): void
+    public function test_las_ordenes_terminadas_tambien_impiden_eliminar(): void
     {
         $this->purchaseOrder('cancelled');
 
+        $this->asAdmin()->deleteJson("/api/v1/warehouses/{$this->warehouse->id}")
+            ->assertStatus(409)
+            ->assertJsonPath('message', 'No se puede eliminar el almacén porque tiene 1 orden de compra o gasto registrada. Desactívelo en su lugar.');
+    }
+
+    public function test_el_historial_de_movimientos_impide_eliminar_almacen_zona_y_ubicacion(): void
+    {
+        $documentId = DB::table('movement_documents')->insertGetId([
+            'document_number' => 'DOC-HIS', 'document_type' => 'exit', 'warehouse_id' => $this->warehouse->id,
+            'user_id' => $this->admin->id, 'status' => 'confirmed',
+        ]);
+        DB::table('stock_movements')->insert([
+            'movement_document_id' => $documentId, 'warehouse_id' => $this->warehouse->id, 'location_from_id' => $this->location->id,
+            'product_variant_id' => ProductVariantModel::query()->firstOrFail()->id,
+            'movement_type' => 'exit', 'quantity' => -1, 'user_id' => $this->admin->id, 'status' => 'confirmed',
+        ]);
+
+        $this->asAdmin()->deleteJson("/api/v1/locations/{$this->location->id}")
+            ->assertStatus(409)
+            ->assertJsonPath('message', 'No se puede eliminar la ubicación porque tiene historial de movimientos.');
+        $this->asAdmin()->deleteJson("/api/v1/zones/{$this->zone->id}")->assertStatus(409);
+        $this->asAdmin()->deleteJson("/api/v1/warehouses/{$this->warehouse->id}")
+            ->assertStatus(409)
+            ->assertJsonPath('message', 'No se puede eliminar el almacén porque tiene historial de movimientos. Desactívelo en su lugar.');
+    }
+
+    public function test_un_almacen_sin_registros_se_elimina_con_su_estructura(): void
+    {
         $this->asAdmin()->deleteJson("/api/v1/warehouses/{$this->warehouse->id}")->assertStatus(200);
     }
 

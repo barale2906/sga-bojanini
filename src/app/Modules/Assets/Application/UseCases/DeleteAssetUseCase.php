@@ -8,7 +8,7 @@ use App\Modules\Assets\Domain\Repositories\AssetRepositoryInterface;
 
 /**
  * Elimina (soft delete) un activo registrado por error. Si ya tiene
- * historia (mantenimientos realizados o traslados confirmados) se debe dar de baja.
+ * registros atados se debe dar de baja.
  */
 class DeleteAssetUseCase
 {
@@ -23,7 +23,7 @@ class DeleteAssetUseCase
         }
 
         if ($this->assets->hasHistory($id)) {
-            throw new \DomainException('El activo tiene mantenimientos o traslados registrados; regístrelo como baja en lugar de eliminarlo.');
+            throw new \DomainException('El activo tiene mantenimientos, traslados, documentos, planes o comentarios registrados; regístrelo como baja en lugar de eliminarlo.');
         }
 
         $this->assets->delete($id);
