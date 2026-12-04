@@ -7,6 +7,7 @@ namespace App\Modules\Auth\Infrastructure\Http\Controllers;
 use App\Modules\Auth\Infrastructure\Http\Requests\StoreRoleRequest;
 use App\Modules\Auth\Infrastructure\Http\Requests\UpdateRoleRequest;
 use App\Modules\Auth\Infrastructure\Http\Resources\RoleResource;
+use App\Modules\Purchasing\Infrastructure\Persistence\Models\ApprovalStepModel;
 use App\Modules\Shared\Infrastructure\Http\Traits\ApiResponse;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Routing\Controller;
@@ -17,6 +18,8 @@ use Spatie\Permission\Models\Role;
 class RoleController extends Controller
 {
     use ApiResponse;
+
+    private const SUPER_ADMIN = 'super_administrador';
 
     public function index(): JsonResponse
     {
@@ -73,6 +76,11 @@ class RoleController extends Controller
     {
         $role = Role::findOrFail($id);
 
+        // El acceso total se reconoce por este nombre: renombrarlo lo anularía.
+        if ($role->name === self::SUPER_ADMIN && $request->validated('name') !== self::SUPER_ADMIN) {
+            return $this->error('El rol super_administrador no se puede renombrar.', 409);
+        }
+
         $role->update(['name' => $request->validated('name')]);
 
         if ($request->has('permission_ids')) {
@@ -90,8 +98,16 @@ class RoleController extends Controller
     {
         $role = Role::findOrFail($id);
 
+        if ($role->name === self::SUPER_ADMIN) {
+            return $this->error('El rol super_administrador no se puede eliminar.', 409);
+        }
+
         if ($role->users()->count() > 0) {
             return $this->error('No se puede eliminar un rol que tiene usuarios asignados.', 409);
+        }
+
+        if (ApprovalStepModel::where('role_id', $role->id)->exists()) {
+            return $this->error('No se puede eliminar un rol que aprueba en un flujo de aprobación.', 409);
         }
 
         $role->delete();

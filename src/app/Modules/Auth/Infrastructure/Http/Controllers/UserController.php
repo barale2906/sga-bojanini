@@ -104,12 +104,16 @@ class UserController extends Controller
         return $this->success(new UserResource($user), 'Usuario actualizado exitosamente');
     }
 
-    public function destroy(int $id): JsonResponse
+    public function destroy(Request $request, int $id): JsonResponse
     {
         $user = UserModel::find($id);
 
         if (! $user) {
             return $this->error('Usuario no encontrado', 404);
+        }
+
+        if ($user->id === $request->user()->id) {
+            return $this->error('No puede eliminar su propia cuenta.', 409);
         }
 
         $user->delete();
