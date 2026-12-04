@@ -15,7 +15,7 @@ class AssetMaintenanceAlertNotification extends Notification
     use Queueable;
     use UsesSgaChannels;
 
-    /** Máximo de líneas por grupo en el mensaje (el resto se resume). */
+    /** Máximo de líneas por grupo guardadas en la notificación interna (el correo las lista todas). */
     private const MAX_LINES = 20;
 
     /**
@@ -64,12 +64,8 @@ class AssetMaintenanceAlertNotification extends Notification
 
         $mail->line("**{$title} (" . count($lines) . '):**');
 
-        foreach (array_slice($lines, 0, self::MAX_LINES) as $line) {
+        foreach ($lines as $line) {
             $mail->line("• {$line}");
-        }
-
-        if (count($lines) > self::MAX_LINES) {
-            $mail->line('… y ' . (count($lines) - self::MAX_LINES) . ' más.');
         }
     }
 }

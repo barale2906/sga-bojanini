@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Modules\Inventory\Application\UseCases;
 
+use App\Modules\Inventory\Application\Services\LowStockAlertDigest;
 use App\Modules\Inventory\Application\Services\MovementTimestamp;
 use App\Modules\Catalog\Domain\Enums\ProductType;
 use App\Modules\Catalog\Infrastructure\Persistence\Models\GenericProductModel;
@@ -32,6 +33,7 @@ class RegisterExitUseCase
         private readonly BatchLocationService $batchLocationService,
         private readonly BatchNoteService $batchNoteService,
         private readonly DocumentNumberGenerator $numberGenerator,
+        private readonly LowStockAlertDigest $lowStockDigest,
     ) {}
 
     /**
@@ -47,7 +49,7 @@ class RegisterExitUseCase
         $isPatientExit = ! empty($data['patient_document']);
         $requiresSignature = MovementType::EXIT->requiresSignature($isPatientExit);
 
-        return DB::transaction(function () use ($data, $requiresSignature) {
+        return $this->lowStockDigest->batch(fn () => DB::transaction(function () use ($data, $requiresSignature) {
             $document = MovementDocumentModel::create([
                 'document_number'     => $this->numberGenerator->next('exit'),
                 'document_type'       => 'exit',
@@ -81,7 +83,7 @@ class RegisterExitUseCase
             }
 
             return $document->load(['movements.variant.genericProduct', 'movements.batch', 'warehouse', 'costCenter', 'medicalService', 'user', 'signatures']);
-        });
+        }));
     }
 
     /** Crea líneas pendientes de firma (sin modificar stock). */

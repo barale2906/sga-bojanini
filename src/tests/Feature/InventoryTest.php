@@ -2,6 +2,8 @@
 
 namespace Tests\Feature;
 
+use Illuminate\Support\Facades\Notification;
+use App\Modules\Shared\Infrastructure\Notifications\StockBelowReorderNotification;
 use App\Modules\Auth\Infrastructure\Persistence\Models\UserModel;
 use App\Modules\Catalog\Infrastructure\Persistence\Models\GenericProductModel;
 use App\Modules\Catalog\Infrastructure\Persistence\Models\ProductVariantModel;
@@ -1149,6 +1151,40 @@ class InventoryTest extends TestCase
             StockBelowReorderPoint::class,
             fn ($e) => $e->genericProductId === $agujaGeneric->id,
         );
+    }
+
+    public function test_salida_con_varios_productos_bajo_reorden_envia_un_solo_aviso(): void
+    {
+        $setup  = $this->createWarehouseSetup();
+        $center = CostCenterModel::where('type', 'internal')->first();
+        $items  = [];
+
+        foreach (['000001', '000002'] as $barcode) {
+            $generic = $this->getGeneric($barcode);
+            $variant = $this->getVariant($barcode);
+            $generic->update(['reorder_point' => 100]);
+            $this->createBatch($variant->id, "LOT-{$barcode}", now()->addMonths(3)->format('Y-m-d'), 50, $setup['location'], $setup['warehouse']->id);
+            $this->recalculateStock($variant->id, $setup['warehouse']->id);
+            $items[] = ['generic_product_id' => $generic->id, 'quantity' => 1, 'location_id' => $setup['location']->id];
+        }
+
+        $response = $this->withHeaders($this->auth())
+            ->postJson('/api/v1/movements/exit', [
+                'warehouse_id'   => $setup['warehouse']->id,
+                'cost_center_id' => $center->id,
+                'items'          => $items,
+            ])
+            ->assertStatus(201);
+
+        // La salida interna descuenta stock (y alerta) al confirmarse con firmas.
+        Notification::fake();
+        $this->confirmDocument($response->json('data.id'));
+
+        $admin = UserModel::role('super_administrador')->firstOrFail();
+        $sent  = Notification::sent($admin, StockBelowReorderNotification::class);
+
+        $this->assertCount(1, $sent);
+        $this->assertSame(2, $sent->first()->toDatabase($admin)['total']);
     }
 
     public function test_salida_multi_producto_agrupa_en_un_solo_documento(): void

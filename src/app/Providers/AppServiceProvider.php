@@ -5,10 +5,11 @@ declare(strict_types=1);
 namespace App\Providers;
 
 use App\Modules\Auth\Infrastructure\Listeners\PruneInvalidDeviceToken;
-use App\Modules\Inventory\Domain\Events\BatchExpiringSoon;
+use App\Modules\Inventory\Application\Services\LowStockAlertDigest;
+use App\Modules\Inventory\Domain\Events\BatchesExpiringSoon;
 use App\Modules\Inventory\Domain\Events\StockBelowReorderPoint;
 use App\Modules\Inventory\Domain\Events\StockMovementCreated;
-use App\Modules\Inventory\Infrastructure\Listeners\NotifyExpiringBatch;
+use App\Modules\Inventory\Infrastructure\Listeners\NotifyExpiringBatches;
 use App\Modules\Inventory\Infrastructure\Listeners\NotifyLowStock;
 use App\Modules\Inventory\Infrastructure\Listeners\UpdateStockSummary;
 use Dedoc\Scramble\Scramble;
@@ -23,7 +24,8 @@ class AppServiceProvider extends ServiceProvider
 {
     public function register(): void
     {
-        //
+        // Una sola instancia por petición/job: agrupa los avisos de stock bajo.
+        $this->app->scoped(LowStockAlertDigest::class);
     }
 
     public function boot(): void
@@ -35,7 +37,7 @@ class AppServiceProvider extends ServiceProvider
         });
 
         Event::listen(StockMovementCreated::class, UpdateStockSummary::class);
-        Event::listen(BatchExpiringSoon::class, NotifyExpiringBatch::class);
+        Event::listen(BatchesExpiringSoon::class, NotifyExpiringBatches::class);
         Event::listen(StockBelowReorderPoint::class, NotifyLowStock::class);
         Event::listen(NotificationFailed::class, PruneInvalidDeviceToken::class);
 

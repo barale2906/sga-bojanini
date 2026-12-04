@@ -11,18 +11,23 @@ use Illuminate\Notifications\Notification;
 use NotificationChannels\Fcm\FcmMessage;
 use NotificationChannels\Fcm\Resources\Notification as FcmNotification;
 
+/** Resumen de todos los lotes próximos a vencer. */
 class BatchExpiringSoonNotification extends Notification
 {
     use Queueable;
     use UsesSgaChannels;
 
+    /** Máximo de ítems guardados en la notificación interna (el correo los lista todos). */
+    private const MAX_STORED_ITEMS = 100;
+
+    private const CRITICAL_DAYS = 7;
+
+    /**
+     * @param array<int, array{product_name: string, batch_number: string, expiry_date: string, days_until_expiry: int, quantity: float, warehouses: string}> $items
+     *        Ordenados por fecha de vencimiento
+     */
     public function __construct(
-        private readonly string $productName,
-        private readonly string $batchNumber,
-        private readonly string $expiryDate,
-        private readonly int $daysUntilExpiry,
-        private readonly string $warehouseName,
-        private readonly float $currentQuantity,
+        private readonly array $items,
     ) {}
 
     public function via(object $notifiable): array
@@ -33,33 +38,49 @@ class BatchExpiringSoonNotification extends Notification
     public function toDatabase(object $notifiable): array
     {
         return [
-            'type'              => 'batch_expiring_soon',
-            'title'             => 'Lote próximo a vencer',
-            'message'           => "El lote {$this->batchNumber} de {$this->productName} vence el {$this->expiryDate} ({$this->daysUntilExpiry} días).",
-            'product_name'      => $this->productName,
-            'batch_number'      => $this->batchNumber,
-            'expiry_date'       => $this->expiryDate,
-            'days_until_expiry' => $this->daysUntilExpiry,
-            'severity'          => $this->daysUntilExpiry <= 7 ? 'critical' : 'warning',
+            'type'     => 'batch_expiring_soon',
+            'title'    => 'Lotes próximos a vencer',
+            'message'  => $this->summary(),
+            'total'    => count($this->items),
+            'items'    => array_slice($this->items, 0, self::MAX_STORED_ITEMS),
+            'severity' => $this->items[0]['days_until_expiry'] <= self::CRITICAL_DAYS ? 'critical' : 'warning',
         ];
     }
 
     public function toMail(object $notifiable): MailMessage
     {
-        return (new MailMessage)
-            ->subject("Lote próximo a vencer: {$this->productName}")
+        $mail = (new MailMessage)
+            ->subject('Lotes próximos a vencer: ' . count($this->items))
             ->greeting('Alerta de vencimiento')
-            ->line("El lote {$this->batchNumber} del producto {$this->productName} vence el {$this->expiryDate}.")
-            ->line("Quedan {$this->currentQuantity} unidades en {$this->warehouseName}.");
+            ->line($this->summary());
+
+        foreach ($this->items as $item) {
+            $mail->line(sprintf(
+                '• %s — lote %s, vence el %s (%s). Quedan %s unidades en %s.',
+                $item['product_name'],
+                $item['batch_number'],
+                $item['expiry_date'],
+                $item['days_until_expiry'] === 0 ? 'hoy' : "en {$item['days_until_expiry']} día(s)",
+                $item['quantity'],
+                $item['warehouses'],
+            ));
+        }
+
+        return $mail;
     }
 
     public function toFcm(object $notifiable): FcmMessage
     {
         return (new FcmMessage(
             notification: new FcmNotification(
-                title: "Lote por vencer: {$this->productName}",
-                body: "Lote {$this->batchNumber} vence el {$this->expiryDate}.",
+                title: 'Lotes próximos a vencer',
+                body: $this->summary(),
             ),
-        ))->data(['type' => 'batch_expiring_soon', 'batch_number' => $this->batchNumber]);
+        ))->data(['type' => 'batch_expiring_soon']);
+    }
+
+    private function summary(): string
+    {
+        return count($this->items) . ' lote(s) próximo(s) a vencer.';
     }
 }

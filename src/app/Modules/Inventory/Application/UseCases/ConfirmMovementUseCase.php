@@ -6,6 +6,7 @@ namespace App\Modules\Inventory\Application\UseCases;
 
 use App\Modules\Auth\Application\DTOs\SignerInput;
 use App\Modules\Auth\Application\Services\SignerSnapshotResolver;
+use App\Modules\Inventory\Application\Services\LowStockAlertDigest;
 use App\Modules\Inventory\Domain\Services\BatchNoteService;
 use App\Modules\Inventory\Domain\ValueObjects\MovementStatus;
 use App\Modules\Inventory\Infrastructure\Persistence\Models\MovementDocumentModel;
@@ -23,6 +24,7 @@ class ConfirmMovementUseCase
         private readonly RegisterLossUseCase $lossUseCase,
         private readonly SignerSnapshotResolver $signerResolver,
         private readonly BatchNoteService $batchNoteService,
+        private readonly LowStockAlertDigest $lowStockDigest,
     ) {}
 
     /**
@@ -50,7 +52,7 @@ class ConfirmMovementUseCase
 
         $rows = $this->signerResolver->resolveAll($signers, $actingUserId);
 
-        DB::transaction(function () use ($document, $rows) {
+        $this->lowStockDigest->batch(fn () => DB::transaction(function () use ($document, $rows) {
             foreach ($document->movements as $movement) {
                 $this->applyStockByType($movement);
 
@@ -79,7 +81,7 @@ class ConfirmMovementUseCase
 
             $document->status = MovementStatus::CONFIRMED;
             $document->save();
-        });
+        }));
 
         return $document->load(['movements.variant.genericProduct', 'movements.batch', 'warehouse', 'warehouseTo', 'user', 'signatures']);
     }

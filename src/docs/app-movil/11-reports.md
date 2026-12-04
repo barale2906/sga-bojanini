@@ -14,6 +14,22 @@ Endpoints en este módulo: **14**
 
 Acepta `page` y `per_page` (ver convenciones).
 
+### `data` de las alertas consolidadas
+
+Cada alerta agrupa en una sola notificación todo lo detectado. `message` es el resumen; el detalle viene en `data`:
+
+| `type` | Detalle en `data` |
+|---|---|
+| `batch_expiring_soon` | `total`, `items[]`: `product_name`, `batch_number`, `expiry_date` (`AAAA-MM-DD`), `days_until_expiry`, `quantity`, `warehouses` |
+| `stock_below_reorder` | `total`, `items[]`: `product_name`, `product_code`, `current_stock`, `reorder_point`, `warehouse_name` |
+| `condition_trend_alert` | `total`, `items[]`: `sensor_code`, `direction`, `confidence` |
+| `reorder_suggestions` | `items[]`: texto por producto |
+| `asset_maintenance_alert` | `overdue[]`, `upcoming[]`: texto por mantenimiento |
+| `asset_expiration_alert` | `warranties[]`, `certificates[]`: texto por vencimiento |
+| `sensor_calibration_alert` | `expired[]`, `expiring[]`: texto por equipo |
+
+En `batch_expiring_soon` y `stock_below_reorder` se guardan máximo 100 ítems (`total` indica cuántos hay; el correo los lista todos). `reorder_suggestions` y `asset_maintenance_alert` guardan máximo 20 líneas por lista. Las notificaciones creadas antes de este cambio no traen estas listas en las tres primeras.
+
 ---
 
 ## `GET /api/v1/notifications/unread-count`
