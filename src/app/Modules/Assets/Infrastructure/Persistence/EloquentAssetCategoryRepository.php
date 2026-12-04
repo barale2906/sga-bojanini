@@ -25,6 +25,11 @@ class EloquentAssetCategoryRepository implements AssetCategoryRepositoryInterfac
         return $model ? $this->toDomain($model) : null;
     }
 
+    public function findDeletedIdByCode(string $code): ?int
+    {
+        return AssetCategoryModel::onlyTrashed()->where('code', $code)->value('id');
+    }
+
     public function findAll(array $filters = []): array
     {
         $query = AssetCategoryModel::query();
@@ -50,7 +55,7 @@ class EloquentAssetCategoryRepository implements AssetCategoryRepositoryInterfac
     public function save(AssetCategory $category): AssetCategory
     {
         $model = $category->getId()
-            ? AssetCategoryModel::findOrFail($category->getId())
+            ? AssetCategoryModel::withTrashed()->findOrFail($category->getId())
             : new AssetCategoryModel();
 
         $model->fill([
@@ -59,7 +64,8 @@ class EloquentAssetCategoryRepository implements AssetCategoryRepositoryInterfac
             'asset_type'  => $category->getAssetType(),
             'description' => $category->getDescription(),
             'is_active'   => $category->isActive(),
-        ])->save();
+        ]);
+        $model->trashed() ? $model->restore() : $model->save();
 
         return $this->toDomain($model);
     }

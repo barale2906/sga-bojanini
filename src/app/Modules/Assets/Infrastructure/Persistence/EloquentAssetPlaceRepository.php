@@ -26,15 +26,21 @@ class EloquentAssetPlaceRepository implements AssetPlaceRepositoryInterface
         return $model ? $this->toDomain($model) : null;
     }
 
+    public function findDeletedIdBySiteAndName(int $siteId, string $name): ?int
+    {
+        return AssetPlaceModel::onlyTrashed()->where('site_id', $siteId)->where('name', $name)->value('id');
+    }
+
     public function save(AssetPlace $place): AssetPlace
     {
-        $model = $place->getId() ? AssetPlaceModel::findOrFail($place->getId()) : new AssetPlaceModel();
+        $model = $place->getId() ? AssetPlaceModel::withTrashed()->findOrFail($place->getId()) : new AssetPlaceModel();
 
         $model->fill([
             'site_id'   => $place->getSiteId(),
             'name'      => $place->getName(),
             'is_active' => $place->isActive(),
-        ])->save();
+        ]);
+        $model->trashed() ? $model->restore() : $model->save();
 
         return $this->toDomain($model);
     }

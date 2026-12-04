@@ -12,6 +12,9 @@ interface AssetCategoryRepositoryInterface
 
     public function findByCode(string $code): ?AssetCategory;
 
+    /** Id de una categoría eliminada que aún ocupa el código. */
+    public function findDeletedIdByCode(string $code): ?int;
+
     /** @return AssetCategory[] */
     public function findAll(array $filters = []): array;
 

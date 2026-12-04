@@ -25,15 +25,21 @@ class EloquentAssetSiteRepository implements AssetSiteRepositoryInterface
         return $model ? $this->toDomain($model) : null;
     }
 
+    public function findDeletedIdByName(string $name): ?int
+    {
+        return AssetSiteModel::onlyTrashed()->where('name', $name)->value('id');
+    }
+
     public function save(AssetSite $site): AssetSite
     {
-        $model = $site->getId() ? AssetSiteModel::findOrFail($site->getId()) : new AssetSiteModel();
+        $model = $site->getId() ? AssetSiteModel::withTrashed()->findOrFail($site->getId()) : new AssetSiteModel();
 
         $model->fill([
             'name'      => $site->getName(),
             'address'   => $site->getAddress(),
             'is_active' => $site->isActive(),
-        ])->save();
+        ]);
+        $model->trashed() ? $model->restore() : $model->save();
 
         return $this->toDomain($model);
     }

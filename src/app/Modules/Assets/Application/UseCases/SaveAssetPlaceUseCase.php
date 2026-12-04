@@ -40,6 +40,14 @@ class SaveAssetPlaceUseCase
             throw new \DomainException("La sede ya tiene un sitio llamado '{$name}'.");
         }
 
-        return $this->repository->save(new AssetPlace($id, $data->siteId, $name, $data->isActive));
+        // El nombre de un sitio eliminado sigue ocupado en la sede: al crearlo
+        // de nuevo se restaura ese registro.
+        $deletedId = $this->repository->findDeletedIdBySiteAndName($data->siteId, $name);
+
+        if ($deletedId !== null && $id !== null) {
+            throw new \DomainException("El nombre '{$name}' pertenece a un sitio eliminado de la sede; use otro.");
+        }
+
+        return $this->repository->save(new AssetPlace($id ?? $deletedId, $data->siteId, $name, $data->isActive));
     }
 }

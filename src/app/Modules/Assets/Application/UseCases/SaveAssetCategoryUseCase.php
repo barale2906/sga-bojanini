@@ -38,8 +38,16 @@ class SaveAssetCategoryUseCase
             $this->ensureTypeChangeAllowed($existing, $type);
         }
 
+        // El código de una categoría eliminada sigue ocupado: al crearla de
+        // nuevo se restaura ese registro.
+        $deletedId = $this->repository->findDeletedIdByCode($code);
+
+        if ($deletedId !== null && $id !== null) {
+            throw new \DomainException("El código '{$code}' pertenece a una categoría eliminada; use otro.");
+        }
+
         return $this->repository->save(new AssetCategory(
-            id:          $id,
+            id:          $id ?? $deletedId,
             code:        $code,
             name:        trim($data->name),
             assetType:   $type,
