@@ -11,10 +11,11 @@ class DeletionBlockers
      * @param string                  $subject Qué se intenta eliminar, con artículo ("el almacén").
      * @param string                  $cause   Cómo se enlaza con los motivos ("tiene").
      * @param array<int, string|null> $reasons Motivos; los `null` se ignoran.
+     * @param string|null             $advice  Qué hacer en lugar de eliminar.
      *
      * @throws \DomainException si queda algún motivo
      */
-    public static function assertNone(string $subject, string $cause, array $reasons): void
+    public static function assertNone(string $subject, string $cause, array $reasons, ?string $advice = null): void
     {
         $reasons = array_values(array_filter($reasons));
 
@@ -25,7 +26,9 @@ class DeletionBlockers
         $last = array_pop($reasons);
         $list = $reasons === [] ? $last : implode(', ', $reasons)." y {$last}";
 
-        throw new \DomainException("No se puede eliminar {$subject} porque {$cause} {$list}.");
+        $message = "No se puede eliminar {$subject} porque {$cause} {$list}.";
+
+        throw new \DomainException($advice === null ? $message : "{$message} {$advice}");
     }
 
     /** "1 producto" / "3 productos", o `null` si no hay ninguno. */

@@ -11,7 +11,8 @@ class UserData
         public readonly string $email,
         public readonly ?string $password = null,
         public readonly ?string $phone = null,
-        public readonly bool $isActive = true,
+        /** null: activa al crear, sin cambios al editar. */
+        public readonly ?bool $isActive = null,
         public readonly array $roleIds = [],
     ) {}
 }

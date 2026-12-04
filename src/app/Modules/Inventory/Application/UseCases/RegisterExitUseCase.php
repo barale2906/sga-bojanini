@@ -268,14 +268,14 @@ class RegisterExitUseCase
 
     private function validateCostCenter(array $data): void
     {
-        // Las salidas vinculadas a una orden de servicio de paciente no requieren centro de costo
-        if (! empty($data['patient_external_id'])) {
-            return;
-        }
-
         $costCenterId = $data['cost_center_id'] ?? null;
 
         if (empty($costCenterId)) {
+            // Las órdenes de servicio de paciente no manejan centro de costo.
+            if (! empty($data['patient_external_id'])) {
+                return;
+            }
+
             throw new \DomainException('El centro de costo es obligatorio para registrar una salida de inventario.');
         }
 

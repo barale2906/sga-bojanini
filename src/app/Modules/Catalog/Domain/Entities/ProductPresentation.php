@@ -17,7 +17,14 @@ class ProductPresentation
         private int $level,
         private bool $isActive = true,
         private int $sortOrder = 0,
+        private ?bool $isPurchaseDefault = null,
     ) {}
+
+    /** `null` cuando no se leyó en el contexto de un producto. */
+    public function isPurchaseDefault(): ?bool
+    {
+        return $this->isPurchaseDefault;
+    }
 
     public function getId(): ?int
     {

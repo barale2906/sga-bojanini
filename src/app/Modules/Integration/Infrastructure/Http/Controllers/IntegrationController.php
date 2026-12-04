@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Modules\Integration\Infrastructure\Http\Controllers;
 
+use App\Modules\Integration\Infrastructure\Persistence\Models\IntegrationLogModel;
 use App\Modules\Integration\Domain\Ports\ClinicalRecordsServiceInterface;
 use App\Modules\Integration\Domain\Ports\SchedulingServiceInterface;
 use App\Modules\Integration\Domain\Repositories\ExternalIntegrationRepositoryInterface;
@@ -57,6 +58,10 @@ class IntegrationController extends Controller
 
     public function destroy(int $id, ExternalIntegrationRepositoryInterface $repository): JsonResponse
     {
+        if (IntegrationLogModel::where('integration_id', $id)->exists()) {
+            return $this->error('No se puede eliminar la integración porque tiene registros de envío. Desactívela en su lugar.', 409);
+        }
+
         $repository->delete($id);
 
         return $this->success(null, 'Integración eliminada');

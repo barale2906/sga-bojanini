@@ -20,6 +20,8 @@ interface ProductPresentationRepositoryInterface
 
     public function delete(int $id): void;
 
+    public function hasChildren(int $id): bool;
+
     public function attachToProduct(
         int $presentationId,
         int $productId,

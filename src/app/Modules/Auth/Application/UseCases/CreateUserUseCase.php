@@ -26,7 +26,7 @@ class CreateUserUseCase
             'email'     => $data->email,
             'password'  => $data->password,
             'phone'     => $data->phone,
-            'is_active' => $data->isActive,
+            'is_active' => $data->isActive ?? true,
         ]);
 
         if (! empty($data->roleIds)) {

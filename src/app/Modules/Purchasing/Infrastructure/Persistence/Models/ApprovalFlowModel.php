@@ -26,6 +26,12 @@ class ApprovalFlowModel extends Model
         ];
     }
 
+    /** Hay órdenes cuya aprobación se apoya en los pasos de este flujo. */
+    public function hasApprovalRecords(): bool
+    {
+        return ApprovalRecordModel::whereIn('approval_step_id', $this->steps()->pluck('id'))->exists();
+    }
+
     public function steps(): HasMany
     {
         return $this->hasMany(ApprovalStepModel::class, 'approval_flow_id')->orderBy('step_order');

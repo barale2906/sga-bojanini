@@ -23,7 +23,7 @@ class DeleteMedicalServiceUseCase
 
         $model = MedicalServiceModel::findOrFail($id);
 
-        if ($model->stockMovements()->exists()) {
+        if ($model->stockMovements()->exists() || $model->movementDocuments()->exists()) {
             throw new \DomainException('No se puede eliminar el servicio porque tiene movimientos de inventario asociados.');
         }
 
@@ -39,6 +39,10 @@ class DeleteMedicalServiceUseCase
             if ($model->patientProcedureRecords()->exists()) {
                 throw new \DomainException('No se puede eliminar el procedimiento porque tiene registros de pacientes asociados.');
             }
+        }
+
+        if ($model->clinicalTemplates()->exists()) {
+            throw new \DomainException('No se puede eliminar porque tiene una plantilla clínica. Elimine primero la plantilla.');
         }
 
         $this->repository->delete($id);

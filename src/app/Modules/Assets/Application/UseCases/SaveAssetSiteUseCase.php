@@ -29,6 +29,14 @@ class SaveAssetSiteUseCase
             throw new \DomainException("Ya existe una sede con el nombre '{$name}'.");
         }
 
-        return $this->repository->save(new AssetSite($id, $name, $data->address, $data->isActive));
+        // El nombre de una sede eliminada sigue ocupado: al crearla de nuevo
+        // se restaura ese registro.
+        $deletedId = $this->repository->findDeletedIdByName($name);
+
+        if ($deletedId !== null && $id !== null) {
+            throw new \DomainException("El nombre '{$name}' pertenece a una sede eliminada; use otro.");
+        }
+
+        return $this->repository->save(new AssetSite($id ?? $deletedId, $name, $data->address, $data->isActive));
     }
 }

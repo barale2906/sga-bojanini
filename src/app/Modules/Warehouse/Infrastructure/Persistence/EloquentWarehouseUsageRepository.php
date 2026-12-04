@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Modules\Warehouse\Infrastructure\Persistence;
 
+use App\Modules\Shared\Infrastructure\Persistence\References;
 use App\Modules\Purchasing\Domain\Enums\PurchaseOrderStatus;
 use App\Modules\Warehouse\Domain\Repositories\WarehouseUsageRepositoryInterface;
 use App\Modules\Warehouse\Domain\ValueObjects\WarehouseUsage;
@@ -32,6 +33,13 @@ class EloquentWarehouseUsageRepository implements WarehouseUsageRepositoryInterf
                 ->where('warehouse_id', $warehouseId)
                 ->whereIn('status', PurchaseOrderStatus::unfinishedValues())
                 ->count(),
+            hasMovements: References::exists([
+                'movement_documents' => ['warehouse_id', 'warehouse_to_id'],
+                'stock_movements' => ['warehouse_id', 'warehouse_to_id'],
+                'kit_transactions' => ['warehouse_id'],
+            ], [$warehouseId]),
+            sensors: $this->sensors()->where('z.warehouse_id', $warehouseId)->count(),
+            purchaseOrders: DB::table('purchase_orders')->where('warehouse_id', $warehouseId)->count(),
         );
     }
 
@@ -40,6 +48,8 @@ class EloquentWarehouseUsageRepository implements WarehouseUsageRepositoryInterf
         return new WarehouseUsage(
             hasStock: $this->locationStock()->where('l.zone_id', $zoneId)->exists(),
             activeSensors: $this->activeSensors()->where('z.id', $zoneId)->count(),
+            hasMovements: $this->movedThrough(DB::table('locations')->where('zone_id', $zoneId)->pluck('id')->all()),
+            sensors: $this->sensors()->where('z.id', $zoneId)->count(),
         );
     }
 
@@ -47,6 +57,7 @@ class EloquentWarehouseUsageRepository implements WarehouseUsageRepositoryInterf
     {
         return new WarehouseUsage(
             hasStock: $this->locationStock()->where('l.id', $locationId)->exists(),
+            hasMovements: $this->movedThrough([$locationId]),
         );
     }
 
@@ -63,9 +74,18 @@ class EloquentWarehouseUsageRepository implements WarehouseUsageRepositoryInterf
 
     private function activeSensors(): Builder
     {
-        return DB::table('sensors as s')
-            ->join('zones as z', 's.zone_id', '=', 'z.id')
-            ->where('s.is_active', true)
-            ->whereNull('z.deleted_at');
+        return $this->sensors()->where('s.is_active', true)->whereNull('z.deleted_at');
+    }
+
+    /** Equipos activos o no: sus lecturas y certificados siguen ligados a la zona. */
+    private function sensors(): Builder
+    {
+        return DB::table('sensors as s')->join('zones as z', 's.zone_id', '=', 'z.id');
+    }
+
+    /** @param array<int, int> $locationIds */
+    private function movedThrough(array $locationIds): bool
+    {
+        return References::exists(['stock_movements' => ['location_from_id', 'location_to_id']], $locationIds);
     }
 }

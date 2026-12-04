@@ -4,7 +4,9 @@ declare(strict_types=1);
 
 namespace App\Modules\Auth\Infrastructure\Http\Controllers;
 
+use App\Modules\Auth\Application\Services\UserDeletionGuard;
 use App\Modules\Auth\Application\DTOs\UserData;
+use App\Modules\Auth\Application\Services\SuperAdminProtection;
 use App\Modules\Auth\Application\UseCases\CreateUserUseCase;
 use App\Modules\Auth\Application\UseCases\UpdateUserUseCase;
 use App\Modules\Auth\Infrastructure\Http\Requests\AssignRolesRequest;
@@ -61,14 +63,16 @@ class UserController extends Controller
         return $this->paginated($users, 'Listado de usuarios');
     }
 
-    public function store(StoreUserRequest $request, CreateUserUseCase $useCase): JsonResponse
+    public function store(StoreUserRequest $request, CreateUserUseCase $useCase, SuperAdminProtection $protection): JsonResponse
     {
+        $protection->assertCanManage($request->user(), grantedRoleIds: $request->validated('role_ids') ?? []);
+
         $data = new UserData(
             name: $request->validated('name'),
             email: $request->validated('email'),
             password: $request->validated('password'),
             phone: $request->validated('phone'),
-            isActive: $request->boolean('is_active', true),
+            isActive: $request->filled('is_active') ? $request->boolean('is_active') : null,
             roleIds: $request->validated('role_ids', []),
         );
 
@@ -88,14 +92,16 @@ class UserController extends Controller
         return $this->success(new UserResource($user), 'Detalle del usuario');
     }
 
-    public function update(int $id, UpdateUserRequest $request, UpdateUserUseCase $useCase): JsonResponse
+    public function update(int $id, UpdateUserRequest $request, UpdateUserUseCase $useCase, SuperAdminProtection $protection): JsonResponse
     {
+        $protection->assertCanManage($request->user(), UserModel::findOrFail($id), $request->validated('role_ids') ?? []);
+
         $data = new UserData(
             name: $request->validated('name'),
             email: $request->validated('email'),
             password: $request->validated('password'),
             phone: $request->validated('phone'),
-            isActive: $request->boolean('is_active', true),
+            isActive: $request->filled('is_active') ? $request->boolean('is_active') : null,
             roleIds: $request->validated('role_ids', []),
         );
 
@@ -104,13 +110,25 @@ class UserController extends Controller
         return $this->success(new UserResource($user), 'Usuario actualizado exitosamente');
     }
 
-    public function destroy(int $id): JsonResponse
+    public function destroy(
+        Request $request,
+        int $id,
+        SuperAdminProtection $protection,
+        UserDeletionGuard $guard,
+    ): JsonResponse
     {
         $user = UserModel::find($id);
 
         if (! $user) {
             return $this->error('Usuario no encontrado', 404);
         }
+
+        if ($user->id === $request->user()->id) {
+            return $this->error('No puede eliminar su propia cuenta.', 409);
+        }
+
+        $protection->assertCanManage($request->user(), $user);
+        $guard->assertNoRecords($user->id);
 
         $user->delete();
 
@@ -122,8 +140,10 @@ class UserController extends Controller
         AssignRolesRequest $request,
         UserWarehouseRepositoryInterface $warehouseRepository,
         UserSensorRepositoryInterface $sensorRepository,
+        SuperAdminProtection $protection,
     ): JsonResponse {
         $user = UserModel::findOrFail($id);
+        $protection->assertCanManage($request->user(), $user, $request->validated('role_ids'));
         $roleNames = Role::whereIn('id', $request->validated('role_ids'))->pluck('name')->toArray();
         $user->syncRoles($roleNames);
 

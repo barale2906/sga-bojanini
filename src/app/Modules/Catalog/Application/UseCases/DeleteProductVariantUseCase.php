@@ -20,7 +20,7 @@ class DeleteProductVariantUseCase
             throw new \DomainException('Variante de producto no encontrada.');
         }
 
-        $this->usage->forVariant($id)->assertFree('la variante');
+        $this->usage->forVariant($id)->assertFree('la variante', 'Desactívela en su lugar.');
 
         $this->repository->delete($id);
     }

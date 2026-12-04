@@ -84,8 +84,8 @@ class CompleteConsumptionFlowTest extends TestCase
 
         $batchSoon->refresh();
         $batchLater->refresh();
-        $this->assertSame(0, $batchSoon->quantity_available);
-        $this->assertSame(45, $batchLater->quantity_available);
+        $this->assertSame(0.0, $batchSoon->quantity_available);
+        $this->assertSame(45.0, $batchLater->quantity_available);
 
         $this->assertDatabaseHas('stock_summaries', [
             'product_variant_id' => $variant->id,

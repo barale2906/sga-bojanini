@@ -53,6 +53,11 @@ class ApprovalFlowController extends Controller
     public function destroy(int $id): JsonResponse
     {
         $flow = ApprovalFlowModel::findOrFail($id);
+
+        if ($flow->hasApprovalRecords()) {
+            return $this->error('No se puede eliminar un flujo con aprobaciones registradas. Desactívelo.', 409);
+        }
+
         $flow->delete();
 
         return $this->noContent('Flujo de aprobación eliminado');

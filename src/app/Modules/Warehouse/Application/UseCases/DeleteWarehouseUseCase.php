@@ -20,7 +20,7 @@ class DeleteWarehouseUseCase
             throw new \DomainException('Almacén no encontrado.');
         }
 
-        $this->usage->forWarehouse($id)->assertFree('el almacén');
+        $this->usage->forWarehouse($id)->assertFree('el almacén', 'Desactívelo en su lugar.');
 
         $this->repository->delete($id);
     }

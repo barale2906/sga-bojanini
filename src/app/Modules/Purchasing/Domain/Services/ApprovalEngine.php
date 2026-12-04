@@ -103,39 +103,43 @@ class ApprovalEngine
             ->exists();
     }
 
+    /**
+     * Primero los flujos con el monto mínimo más alto; los que no lo exigen
+     * quedan al final. Si ninguno cumple, se usa el primero que se creó.
+     */
     private function findApplicableFlow(string $entityType, array $context): ?ApprovalFlowModel
     {
         $flows = ApprovalFlowModel::where('entity_type', $entityType)
             ->where('is_active', true)
             ->with('steps')
+            ->orderBy('id')
             ->get();
 
-        foreach ($flows as $flow) {
-            $conditions = $flow->conditions ?? [];
+        $applicable = $flows
+            ->sortByDesc(fn (ApprovalFlowModel $flow) => $this->minimumAmount($flow) ?? -1)
+            ->first(fn (ApprovalFlowModel $flow) => $this->accepts($flow, $context['total_amount'] ?? null));
 
-            if ($conditions === []) {
-                return $flow;
-            }
+        return $applicable ?? $flows->first();
+    }
 
-            $matches = true;
-
-            if (isset($conditions['min_amount'], $context['total_amount'])) {
-                if ($context['total_amount'] < $conditions['min_amount']) {
-                    $matches = false;
-                }
-            }
-
-            if (isset($conditions['max_amount'], $context['total_amount'])) {
-                if ($context['total_amount'] > $conditions['max_amount']) {
-                    $matches = false;
-                }
-            }
-
-            if ($matches) {
-                return $flow;
-            }
+    private function accepts(ApprovalFlowModel $flow, ?float $amount): bool
+    {
+        if ($amount === null) {
+            return true;
         }
 
-        return $flows->first();
+        $minimum = $this->minimumAmount($flow);
+        $maximum = $flow->conditions['max_amount'] ?? null;
+
+        return ($minimum === null || $amount >= $minimum)
+            && ($maximum === null || $amount <= $maximum);
+    }
+
+    /** `amount_gte` es la clave que guarda el formulario del web. */
+    private function minimumAmount(ApprovalFlowModel $flow): ?float
+    {
+        $minimum = $flow->conditions['min_amount'] ?? $flow->conditions['amount_gte'] ?? null;
+
+        return $minimum === null ? null : (float) $minimum;
     }
 }

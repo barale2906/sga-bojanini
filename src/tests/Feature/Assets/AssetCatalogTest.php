@@ -106,4 +106,72 @@ class AssetCatalogTest extends AssetTestCase
         $this->withHeaders($this->auth($viewer))->getJson('/api/v1/assets/sites')->assertOk();
         $this->withHeaders($this->auth($viewer))->postJson('/api/v1/assets/sites', ['name' => 'Sede X'])->assertForbidden();
     }
+
+    public function test_recrear_una_categoria_eliminada_la_restaura(): void
+    {
+        $payload = ['code' => 'REU', 'name' => 'Reutilizable', 'asset_type' => 'general'];
+        $id = $this->withHeaders($this->auth())->postJson('/api/v1/assets/categories', $payload)
+            ->assertCreated()->json('data.id');
+        $this->withHeaders($this->auth())->deleteJson("/api/v1/assets/categories/{$id}")->assertOk();
+
+        $this->withHeaders($this->auth())
+            ->postJson('/api/v1/assets/categories', ['name' => 'De nuevo'] + $payload)
+            ->assertCreated()
+            ->assertJsonPath('data.id', $id)
+            ->assertJsonPath('data.name', 'De nuevo');
+    }
+
+    public function test_renombrar_con_el_codigo_de_una_categoria_eliminada_responde_409(): void
+    {
+        $id = $this->withHeaders($this->auth())->postJson('/api/v1/assets/categories', [
+            'code' => 'OLD', 'name' => 'Antigua', 'asset_type' => 'general',
+        ])->json('data.id');
+        $this->withHeaders($this->auth())->deleteJson("/api/v1/assets/categories/{$id}")->assertOk();
+
+        $this->withHeaders($this->auth())->putJson('/api/v1/assets/categories/' . $this->category('MUE')->id, [
+            'code' => 'OLD', 'name' => 'Mobiliario', 'asset_type' => 'general',
+        ])->assertStatus(409);
+    }
+
+    public function test_recrear_sede_y_sitio_eliminados_los_restaura(): void
+    {
+        $siteId = $this->withHeaders($this->auth())->postJson('/api/v1/assets/sites', ['name' => 'Anexo'])
+            ->json('data.id');
+        $placeId = $this->withHeaders($this->auth())
+            ->postJson('/api/v1/assets/places', ['site_id' => $siteId, 'name' => 'Bodega'])
+            ->json('data.id');
+        $this->withHeaders($this->auth())->deleteJson("/api/v1/assets/places/{$placeId}")->assertOk();
+
+        $this->withHeaders($this->auth())
+            ->postJson('/api/v1/assets/places', ['site_id' => $siteId, 'name' => 'Bodega'])
+            ->assertCreated()->assertJsonPath('data.id', $placeId);
+
+        $this->withHeaders($this->auth())->deleteJson("/api/v1/assets/places/{$placeId}")->assertOk();
+        $this->withHeaders($this->auth())->deleteJson("/api/v1/assets/sites/{$siteId}")->assertOk();
+
+        $this->withHeaders($this->auth())->postJson('/api/v1/assets/sites', ['name' => 'Anexo'])
+            ->assertCreated()->assertJsonPath('data.id', $siteId);
+    }
+
+    public function test_renombrar_sede_o_sitio_con_un_nombre_eliminado_responde_409(): void
+    {
+        $siteId = $this->withHeaders($this->auth())->postJson('/api/v1/assets/sites', ['name' => 'Cerrada'])
+            ->json('data.id');
+        $this->withHeaders($this->auth())->deleteJson("/api/v1/assets/sites/{$siteId}")->assertOk();
+        $otherId = $this->withHeaders($this->auth())->postJson('/api/v1/assets/sites', ['name' => 'Abierta'])
+            ->json('data.id');
+
+        $this->withHeaders($this->auth())->putJson("/api/v1/assets/sites/{$otherId}", ['name' => 'Cerrada'])
+            ->assertStatus(409);
+
+        $first = $this->withHeaders($this->auth())
+            ->postJson('/api/v1/assets/places', ['site_id' => $otherId, 'name' => 'Uno'])->json('data.id');
+        $second = $this->withHeaders($this->auth())
+            ->postJson('/api/v1/assets/places', ['site_id' => $otherId, 'name' => 'Dos'])->json('data.id');
+        $this->withHeaders($this->auth())->deleteJson("/api/v1/assets/places/{$first}")->assertOk();
+
+        $this->withHeaders($this->auth())
+            ->putJson("/api/v1/assets/places/{$second}", ['site_id' => $otherId, 'name' => 'Uno'])
+            ->assertStatus(409);
+    }
 }

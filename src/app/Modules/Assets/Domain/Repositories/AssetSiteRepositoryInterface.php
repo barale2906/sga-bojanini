@@ -12,6 +12,9 @@ interface AssetSiteRepositoryInterface
 
     public function findByName(string $name): ?AssetSite;
 
+    /** Id de una sede eliminada que aún ocupa el nombre. */
+    public function findDeletedIdByName(string $name): ?int;
+
     public function save(AssetSite $site): AssetSite;
 
     public function delete(int $id): void;

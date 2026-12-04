@@ -20,7 +20,7 @@ class DeleteSupplierUseCase
             throw new \DomainException('Proveedor no encontrado.');
         }
 
-        $this->usage->forSupplier($id)->assertFree('el proveedor');
+        $this->usage->forSupplier($id)->assertFree('el proveedor', 'Desactívelo en su lugar.');
 
         $this->repository->delete($id);
     }

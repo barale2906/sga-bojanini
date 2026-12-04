@@ -79,7 +79,7 @@ class CatalogParityTest extends TestCase
         ]);
     }
 
-    private function orderItem(int $variantId, string $status, ?int $supplierId = null): void
+    private function orderItem(int $variantId, string $status, ?int $supplierId = null, ?int $presentationId = null): void
     {
         static $sequence = 0;
         $sequence++;
@@ -87,7 +87,7 @@ class CatalogParityTest extends TestCase
             'supplier_id' => $supplierId ?? $this->supplier(), 'warehouse_id' => $this->warehouseId(),
             'code' => "OC-CAT-{$sequence}", 'status' => $status, 'created_by' => $this->admin->id,
         ]);
-        $presentationId = $this->insert('product_presentations', [
+        $presentationId ??= $this->insert('product_presentations', [
             'name' => 'Caja', 'code' => "CJ-{$sequence}", 'units_of_measure_id' => $this->unitId, 'factor_to_base' => 1, 'level' => 1,
         ]);
         DB::table('purchase_order_items')->insert([
@@ -241,15 +241,57 @@ class CatalogParityTest extends TestCase
         $this->remove("generic-products/{$productId}")->assertStatus(409);
     }
 
-    public function test_con_saldo_en_cero_y_ordenes_terminadas_si_se_eliminan(): void
+    public function test_con_historial_no_se_eliminan_aunque_no_queden_existencias_ni_ordenes_abiertas(): void
     {
         $productId = $this->product();
         $variantId = $this->variant($productId);
         $this->stock($variantId, 0);
         $this->orderItem($variantId, 'received');
 
+        $this->remove("generic-products/{$productId}/variants/{$variantId}")
+            ->assertStatus(409)
+            ->assertJsonPath('message', 'No se puede eliminar la variante porque tiene historial de movimientos o compras. Desactívela en su lugar.');
+        $this->remove("generic-products/{$productId}")
+            ->assertStatus(409)
+            ->assertJsonPath('message', 'No se puede eliminar el producto porque tiene historial de movimientos o compras y 1 variante. Desactívelo en su lugar.');
+    }
+
+    public function test_sin_registros_se_eliminan_la_variante_el_producto_y_el_proveedor(): void
+    {
+        $productId = $this->product();
+        $variantId = $this->variant($productId);
+
+        $this->remove("generic-products/{$productId}")
+            ->assertStatus(409)
+            ->assertJsonPath('message', 'No se puede eliminar el producto porque tiene 1 variante. Desactívelo en su lugar.');
         $this->remove("generic-products/{$productId}/variants/{$variantId}")->assertStatus(200);
         $this->remove("generic-products/{$productId}")->assertStatus(200);
+        $this->remove("suppliers/{$this->supplier()}")->assertStatus(200);
+    }
+
+    public function test_los_vinculos_entre_proveedor_y_variante_impiden_eliminar_ambos(): void
+    {
+        $productId = $this->product();
+        $variantId = $this->variant($productId);
+        $supplierId = $this->supplier();
+        DB::table('product_variant_supplier')->insert(['product_variant_id' => $variantId, 'supplier_id' => $supplierId]);
+
+        $this->remove("generic-products/{$productId}/variants/{$variantId}")
+            ->assertStatus(409)
+            ->assertJsonPath('message', 'No se puede eliminar la variante porque tiene 1 proveedor asociado. Desactívela en su lugar.');
+        $this->remove("suppliers/{$supplierId}")
+            ->assertStatus(409)
+            ->assertJsonPath('message', 'No se puede eliminar el proveedor porque tiene 1 variante asociada. Desactívelo en su lugar.');
+    }
+
+    public function test_no_se_elimina_una_categoria_con_subcategorias(): void
+    {
+        $parentId = $this->insert('categories', ['name' => 'Protección', 'code' => 'PRO']);
+        $this->insert('categories', ['name' => 'Guantes', 'code' => 'GUA', 'parent_id' => $parentId]);
+
+        $this->remove("categories/{$parentId}")
+            ->assertStatus(409)
+            ->assertJsonPath('message', 'No se puede eliminar la categoría porque está en uso por 1 subcategoría.');
     }
 
     public function test_un_componente_de_kit_no_se_elimina_mientras_el_kit_exista(): void
@@ -281,11 +323,143 @@ class CatalogParityTest extends TestCase
         $this->remove("suppliers/{$supplierId}")->assertStatus(409)->assertJsonPath('message', "No se puede eliminar el proveedor {$expected}");
     }
 
-    public function test_un_proveedor_sin_ordenes_abiertas_se_elimina(): void
+    public function test_un_proveedor_con_ordenes_terminadas_tampoco_se_elimina(): void
     {
         $supplierId = $this->supplier();
         $this->orderItem($this->variant($this->product()), 'cancelled', $supplierId);
 
-        $this->remove("suppliers/{$supplierId}")->assertStatus(200);
+        $this->remove("suppliers/{$supplierId}")
+            ->assertStatus(409)
+            ->assertJsonPath('message', 'No se puede eliminar el proveedor porque tiene compras, activos o mantenimientos registrados. Desactívelo en su lugar.');
+    }
+
+    // ── Presentaciones (B-12 a B-15) ─────────────────────────────────────────
+
+    private function presentation(array $values = []): int
+    {
+        static $sequence = 0;
+        $sequence++;
+
+        return $this->insert('product_presentations', [
+            'name' => "Presentación {$sequence}", 'code' => "PR-{$sequence}",
+            'units_of_measure_id' => $this->unitId, 'factor_to_base' => 100, 'level' => 1, ...$values,
+        ]);
+    }
+
+    private function child(int $parentId): int
+    {
+        return $this->presentation(['parent_id' => $parentId, 'level' => 2, 'quantity_per_parent' => 10, 'factor_to_base' => 10]);
+    }
+
+    private function assign(int $productId, int $presentationId, bool $default = false): void
+    {
+        $this->insert('product_presentation', [
+            'generic_product_id' => $productId, 'presentation_id' => $presentationId, 'is_purchase_default' => $default,
+        ]);
+    }
+
+    public function test_no_se_elimina_una_presentacion_de_la_que_dependen_otras_o_asignada(): void
+    {
+        $parent = $this->presentation();
+        $this->child($parent);
+        $this->assign($this->product(), $parent);
+
+        $this->remove("presentations/{$parent}")
+            ->assertStatus(409)
+            ->assertJsonPath('message', 'No se puede eliminar la presentación porque está en uso por 1 presentación que depende de ella y 1 producto.');
+        $this->assertDatabaseHas('product_presentations', ['id' => $parent]);
+    }
+
+    public function test_no_se_elimina_una_presentacion_usada_en_ordenes_o_por_un_proveedor(): void
+    {
+        $presentation = $this->presentation();
+        $variant = $this->variant($this->product());
+        $this->orderItem($variant, 'received', presentationId: $presentation);
+        $this->insert('product_variant_supplier', [
+            'product_variant_id' => $variant, 'supplier_id' => $this->supplier(), 'product_presentation_id' => $presentation,
+        ]);
+
+        $this->remove("presentations/{$presentation}")
+            ->assertStatus(409)
+            ->assertJsonPath('message', 'No se puede eliminar la presentación porque está en uso por órdenes de compra o gasto registradas y 1 relación con un proveedor.');
+    }
+
+    public function test_se_elimina_una_presentacion_libre(): void
+    {
+        $presentation = $this->presentation();
+
+        $this->remove("presentations/{$presentation}")->assertSuccessful();
+        $this->assertDatabaseMissing('product_presentations', ['id' => $presentation]);
+    }
+
+    public function test_una_presentacion_puede_volver_a_ser_de_primer_nivel(): void
+    {
+        $child = $this->child($this->presentation());
+
+        $this->update("presentations/{$child}", ['parent_id' => null, 'quantity_per_parent' => null, 'level' => 1, 'factor_to_base' => 10])
+            ->assertStatus(200)
+            ->assertJsonPath('data.parent_id', null)
+            ->assertJsonPath('data.quantity_per_parent', null);
+    }
+
+    public function test_sin_el_campo_se_conserva_la_presentacion_superior(): void
+    {
+        $parent = $this->presentation();
+        $child = $this->child($parent);
+
+        $this->update("presentations/{$child}", ['name' => 'Blíster'])
+            ->assertStatus(200)
+            ->assertJsonPath('data.parent_id', $parent)
+            ->assertJsonPath('data.quantity_per_parent', 10);
+    }
+
+    public function test_no_se_cambia_el_factor_de_una_presentacion_de_la_que_dependen_otras(): void
+    {
+        $parent = $this->presentation();
+        $this->child($parent);
+
+        $this->update("presentations/{$parent}", ['factor_to_base' => 50])
+            ->assertStatus(409)
+            ->assertJsonPath('message', 'No se puede cambiar el factor ni el nivel de una presentación de la que dependen otras.');
+        $this->update("presentations/{$parent}", ['name' => 'Caja grande', 'factor_to_base' => 100, 'level' => 1])
+            ->assertStatus(200);
+    }
+
+    public function test_las_presentaciones_del_producto_dicen_cual_es_la_de_compra(): void
+    {
+        $product = $this->product();
+        $first = $this->presentation();
+        $second = $this->presentation();
+        $this->assign($product, $first);
+        $this->assign($product, $second, true);
+
+        $data = $this->withToken($this->token)->getJson("/api/v1/generic-products/{$product}/presentations")
+            ->assertStatus(200)
+            ->json('data');
+
+        $this->assertSame(
+            [$first => false, $second => true],
+            collect($data)->mapWithKeys(fn ($p) => [$p['id'] => $p['is_purchase_default']])->sortKeys()->all(),
+        );
+    }
+
+    // ── Relación proveedor ↔ variante (B-16) ─────────────────────────────────
+
+    public function test_se_puede_borrar_la_referencia_y_la_presentacion_de_un_proveedor(): void
+    {
+        $supplier = $this->supplier();
+        $variant = $this->variant($this->product());
+        $presentation = $this->presentation();
+        $this->insert('product_variant_supplier', [
+            'product_variant_id' => $variant, 'supplier_id' => $supplier, 'supplier_sku' => 'REF-1',
+            'product_presentation_id' => $presentation, 'unit_price' => 500,
+        ]);
+
+        $this->update("suppliers/{$supplier}/variants/{$variant}", ['supplier_sku' => null, 'product_presentation_id' => null, 'unit_price' => null])
+            ->assertStatus(200)
+            ->assertJsonPath('data.pivot.supplier_sku', null)
+            ->assertJsonPath('data.pivot.product_presentation_id', null)
+            // Los datos que no admiten vacío se conservan.
+            ->assertJsonPath('data.pivot.unit_price', 500);
     }
 }

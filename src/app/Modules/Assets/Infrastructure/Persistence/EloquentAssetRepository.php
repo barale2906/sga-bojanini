@@ -4,6 +4,9 @@ declare(strict_types=1);
 
 namespace App\Modules\Assets\Infrastructure\Persistence;
 
+use App\Modules\Assets\Infrastructure\Persistence\Models\AssetCommentModel;
+use App\Modules\Assets\Infrastructure\Persistence\Models\AssetMaintenancePlanModel;
+use App\Modules\Assets\Infrastructure\Persistence\Models\AssetDocumentModel;
 use App\Modules\Assets\Domain\Entities\Asset;
 use App\Modules\Assets\Domain\Enums\AssetStatus;
 use App\Modules\Assets\Domain\Enums\AssetTransferStatus;
@@ -75,8 +78,11 @@ class EloquentAssetRepository implements AssetRepositoryInterface
 
     public function hasHistory(int $id): bool
     {
-        return AssetMaintenanceModel::where('asset_id', $id)->where('status', MaintenanceStatus::Completed->value)->exists()
-            || AssetTransferModel::where('asset_id', $id)->where('status', AssetTransferStatus::Confirmed->value)->exists();
+        return AssetMaintenanceModel::where('asset_id', $id)->where('status', '!=', MaintenanceStatus::Cancelled->value)->exists()
+            || AssetTransferModel::where('asset_id', $id)->where('status', '!=', AssetTransferStatus::Cancelled->value)->exists()
+            || AssetDocumentModel::where('asset_id', $id)->exists()
+            || AssetMaintenancePlanModel::where('asset_id', $id)->exists()
+            || AssetCommentModel::where('asset_id', $id)->exists();
     }
 
     /** Atributos generales editables (sin ubicación, responsable ni estado). */
