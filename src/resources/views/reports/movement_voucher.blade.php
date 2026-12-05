@@ -84,7 +84,7 @@
     <div class="doc-type">{{ $typeLabel }}</div>
     <div style="margin-top:4px;">
         <span class="badge {{ $status === 'confirmed' ? 'badge-confirmed' : 'badge-pending' }}">
-            {{ $status === 'confirmed' ? 'Confirmado' : 'Pendiente de firma' }}
+            {{ ['confirmed' => 'Confirmado', 'cancelled' => 'ANULADO'][$status] ?? 'Pendiente de firma' }}
         </span>
     </div>
 </div>
@@ -202,6 +202,11 @@
 
 {{-- Firmas --}}
 <div class="section-title">Firmas</div>
+@if($status === 'cancelled')
+<p><strong>Anulado</strong> el {{ $document->cancelled_at?->format('d/m/Y H:i') }}
+    por {{ $document->cancelledBy?->name ?? 'usuario desconocido' }}. Motivo: {{ $document->cancel_reason }}</p>
+@endif
+
 <div class="signatures">
     @php
         $delivered = $document->signatures->firstWhere('role', 'delivered_by');

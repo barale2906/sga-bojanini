@@ -10,8 +10,11 @@ use App\Modules\Catalog\Infrastructure\Persistence\Models\ProductVariantModel;
 use App\Modules\CostCenter\Infrastructure\Persistence\Models\CostCenterModel;
 use App\Modules\CostCenter\Infrastructure\Persistence\Models\MedicalServiceModel;
 use App\Modules\Inventory\Domain\ValueObjects\MovementStatus;
+use App\Modules\Inventory\Infrastructure\Observers\StockMovementReservationObserver;
+use App\Modules\Inventory\Infrastructure\Persistence\Models\Concerns\FiltersByEffectiveDate;
 use App\Modules\Warehouse\Infrastructure\Persistence\Models\LocationModel;
 use App\Modules\Warehouse\Infrastructure\Persistence\Models\WarehouseModel;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -19,6 +22,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 class StockMovementModel extends Model
 {
     use Auditable;
+    use FiltersByEffectiveDate;
 
     public const UPDATED_AT = null;
 
@@ -48,6 +52,17 @@ class StockMovementModel extends Model
         'user_id',
         'status',
     ];
+
+    protected static function booted(): void
+    {
+        static::observe(StockMovementReservationObserver::class);
+    }
+
+    /** Excluye las líneas anuladas: se conservan como registro, pero nunca ocurrieron. */
+    public function scopeNotCancelled(Builder $query): Builder
+    {
+        return $query->where($this->getTable().'.status', '!=', MovementStatus::CANCELLED->value);
+    }
 
     protected function casts(): array
     {

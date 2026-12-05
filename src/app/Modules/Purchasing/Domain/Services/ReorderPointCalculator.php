@@ -25,6 +25,7 @@ class ReorderPointCalculator
             $variantIds = $generic->variants->pluck('id');
 
             $totalExits = StockMovementModel::whereIn('product_variant_id', $variantIds)
+                ->notCancelled()
                 ->where('movement_type', 'exit')
                 ->where('created_at', '>=', Carbon::now()->subDays($consumptionDays))
                 ->sum('quantity');

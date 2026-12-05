@@ -16,6 +16,7 @@ use App\Modules\Inventory\Domain\Services\BatchNoteService;
 use App\Modules\Inventory\Domain\Services\FEFOService;
 use App\Modules\Inventory\Domain\Services\KitAvailabilityService;
 use App\Modules\Inventory\Domain\Services\StockCalculator;
+use App\Modules\Inventory\Domain\ValueObjects\MovementStatus;
 use App\Modules\Inventory\Infrastructure\Persistence\Models\KitTransactionModel;
 use App\Modules\Inventory\Infrastructure\Persistence\Models\MovementDocumentModel;
 use App\Modules\Inventory\Infrastructure\Persistence\Models\StockMovementModel;
@@ -35,6 +36,10 @@ class RegisterKitExitUseCase
     /**
      * Registra la salida de un kit dentro de un documento ya creado.
      * Llamado desde RegisterExitUseCase cuando el item es de tipo Kit.
+     *
+     * Las líneas siguen el estado del documento: si está pendiente de firma no
+     * se toca el stock (lo aplica ConfirmMovementUseCase); si ya está
+     * confirmado (salida a paciente) se descuenta de inmediato.
      *
      * @throws ProductNotFoundException
      * @throws \DomainException
@@ -68,7 +73,10 @@ class RegisterKitExitUseCase
 
         foreach ($components as $component) {
             $this->exitComponent($component, $kitTransaction, $data, $document, $generic->barcode ?? $generic->name, $item['notes'] ?? null);
-            $this->checkReorderPoint($component['component_generic_id'], $data['warehouse_id']);
+
+            if (! $this->isPending($document)) {
+                $this->checkReorderPoint($component['component_generic_id'], $data['warehouse_id']);
+            }
         }
     }
 
@@ -101,6 +109,8 @@ class RegisterKitExitUseCase
             $component['quantity_base'],
         );
 
+        $isPending = $this->isPending($document);
+
         foreach ($selectedBatches as $selection) {
             $locationId = $this->batchLocationService->resolveSourceLocation(
                 $selection['batch_id'],
@@ -108,14 +118,16 @@ class RegisterKitExitUseCase
                 empty($data['location_id']) ? null : (int) $data['location_id'],
             );
 
-            $this->batchLocationService->withdraw(
-                $selection['batch_id'],
-                $data['warehouse_id'],
-                $selection['quantity'],
-                $locationId,
-            );
+            if (! $isPending) {
+                $this->batchLocationService->withdraw(
+                    $selection['batch_id'],
+                    $data['warehouse_id'],
+                    $selection['quantity'],
+                    $locationId,
+                );
 
-            $this->batchNoteService->append($selection['batch_id'], 'exit', $note, (int) $data['user_id'], $document->movement_date);
+                $this->batchNoteService->append($selection['batch_id'], 'exit', $note, (int) $data['user_id'], $document->movement_date);
+            }
 
             $movement = StockMovementModel::create([
                 'movement_document_id' => $document->id,
@@ -126,6 +138,9 @@ class RegisterKitExitUseCase
                 'movement_type'        => 'exit',
                 'quantity'             => -$selection['quantity'],
                 'reason'               => $data['reason'] ?? "Salida kit {$kitRef}",
+                // Pendiente: la nota se anota en el lote al confirmar.
+                'item_notes'           => $isPending ? $note : null,
+                'movement_date'        => $document->movement_date,
                 'reference_type'       => 'kit_transaction',
                 'reference_id'         => $kitTransaction->id,
                 'cost_center_id'       => $data['cost_center_id'],
@@ -133,16 +148,24 @@ class RegisterKitExitUseCase
                 'patient_document'     => $data['patient_document'] ?? null,
                 'patient_external_id'  => $data['patient_external_id'] ?? null,
                 'user_id'              => $data['user_id'],
+                'status'               => $document->status->value,
             ]);
 
-            event(new StockMovementCreated(
-                movementId:       $movement->id,
-                productVariantId: $selection['product_variant_id'],
-                warehouseId:      $data['warehouse_id'],
-                movementType:     'exit',
-                quantity:         $selection['quantity'],
-            ));
+            if (! $isPending) {
+                event(new StockMovementCreated(
+                    movementId:       $movement->id,
+                    productVariantId: $selection['product_variant_id'],
+                    warehouseId:      $data['warehouse_id'],
+                    movementType:     'exit',
+                    quantity:         $selection['quantity'],
+                ));
+            }
         }
+    }
+
+    private function isPending(MovementDocumentModel $document): bool
+    {
+        return $document->status === MovementStatus::PENDING_SIGNATURE;
     }
 
     private function checkReorderPoint(int $componentGenericId, int $warehouseId): void

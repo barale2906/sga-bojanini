@@ -2,6 +2,7 @@
 
 use App\Modules\Inventory\Infrastructure\Http\Controllers\BatchController;
 use App\Modules\Inventory\Infrastructure\Http\Controllers\MovementController;
+use App\Modules\Inventory\Infrastructure\Http\Controllers\PendingSignatureController;
 use App\Modules\Inventory\Infrastructure\Http\Controllers\StockController;
 use Illuminate\Support\Facades\Route;
 
@@ -28,6 +29,17 @@ Route::middleware(['auth:sanctum', 'user.is_active'])->prefix('v1')->group(funct
     Route::post('movements/return', [MovementController::class, 'returnStock'])->middleware(['permission:movimientos.devolucion', 'idempotent']);
     Route::post('movements/write-off', [MovementController::class, 'writeOff'])->middleware(['permission:movimientos.baja', 'idempotent']);
     Route::post('movements/loss', [MovementController::class, 'loss'])->middleware(['permission:movimientos.baja', 'idempotent']);
+
+    // Pendientes de firma. Las rutas de quien recibe no exigen permiso de
+    // inventario: el controlador solo entrega lo asignado al propio usuario.
+    Route::get('movement-documents/pending-signatures', [PendingSignatureController::class, 'index'])->middleware('permission:stock.ver');
+    Route::get('movement-documents/pending-signatures/summary', [PendingSignatureController::class, 'summary']);
+    Route::get('movement-documents/assigned-to-me', [PendingSignatureController::class, 'assignedToMe']);
+    Route::get('movement-documents/receivers', [PendingSignatureController::class, 'receivers'])->middleware('permission:movimientos.confirmar');
+    Route::get('movement-documents/{id}/reception', [PendingSignatureController::class, 'reception'])->whereNumber('id');
+    Route::post('movement-documents/{id}/sign-delivery', [PendingSignatureController::class, 'signDelivery'])->middleware('permission:movimientos.confirmar');
+    Route::post('movement-documents/{id}/sign-reception', [PendingSignatureController::class, 'signReception']);
+    Route::post('movement-documents/{id}/cancel', [PendingSignatureController::class, 'cancel'])->middleware('permission:movimientos.cancelar');
 
     // Documentos (comprobantes)
     Route::get('movement-documents', [MovementController::class, 'indexDocuments'])->middleware('permission:stock.ver');

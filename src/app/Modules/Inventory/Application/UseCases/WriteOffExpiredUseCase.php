@@ -4,9 +4,11 @@ declare(strict_types=1);
 
 namespace App\Modules\Inventory\Application\UseCases;
 
+use App\Modules\Inventory\Application\Services\MovementTimestamp;
 use App\Modules\Inventory\Domain\Events\StockMovementCreated;
 use App\Modules\Inventory\Domain\Services\BatchLocationService;
 use App\Modules\Inventory\Domain\Services\DocumentNumberGenerator;
+use App\Modules\Inventory\Domain\Services\StockReservationService;
 use App\Modules\Inventory\Domain\ValueObjects\BatchStatus;
 use App\Modules\Inventory\Domain\ValueObjects\MovementStatus;
 use App\Modules\Inventory\Infrastructure\Persistence\Models\BatchModel;
@@ -22,6 +24,7 @@ use Illuminate\Support\Facades\DB;
 class WriteOffExpiredUseCase
 {
     public function __construct(
+        private readonly StockReservationService $reservations,
         private readonly BatchLocationService $batchLocationService,
         private readonly DocumentNumberGenerator $numberGenerator,
     ) {}
@@ -41,7 +44,7 @@ class WriteOffExpiredUseCase
                 $this->batchLocationService->assertLocationInWarehouse((int) $data['location_id'], $warehouseId);
             }
 
-            $quantity = $this->batchLocationService->quantityInWarehouse($batch->id, $warehouseId);
+            $quantity = $this->freeQuantity($batch->id, $warehouseId);
 
             if ($quantity <= 0) {
                 throw new \DomainException('El lote no tiene stock disponible en este almacén para dar de baja.');
@@ -52,6 +55,7 @@ class WriteOffExpiredUseCase
                 'document_type'   => 'expiration_write_off',
                 'warehouse_id'    => $warehouseId,
                 'reason'          => $data['reason'] ?? 'Baja por vencimiento',
+                'movement_date'   => MovementTimestamp::resolve(null),
                 'user_id'         => $data['user_id'],
                 'status'          => MovementStatus::PENDING_SIGNATURE->value,
             ]);
@@ -66,6 +70,7 @@ class WriteOffExpiredUseCase
                 'quantity'             => -$quantity,
                 'reason'               => $data['reason'] ?? 'Baja por vencimiento',
                 'item_notes'           => $data['notes'] ?? null,
+                'movement_date'        => $document->movement_date,
                 'user_id'              => $data['user_id'],
                 'status'               => MovementStatus::PENDING_SIGNATURE->value,
             ]);
@@ -75,11 +80,14 @@ class WriteOffExpiredUseCase
     public function applyStock(StockMovementModel $movement): void
     {
         DB::transaction(function () use ($movement) {
-            $quantity = $this->batchLocationService->clearWarehouse($movement->batch_id, $movement->warehouse_id);
+            // Todo el saldo del lote en el almacén, salvo lo apartado por otros pendientes.
+            $quantity = $this->freeQuantity($movement->batch_id, $movement->warehouse_id);
 
             if ($quantity <= 0) {
                 throw new \DomainException('El lote no tiene stock disponible en este almacén para dar de baja.');
             }
+
+            $this->batchLocationService->withdraw($movement->batch_id, $movement->warehouse_id, $quantity, $movement->location_from_id);
 
             $batch = BatchModel::findOrFail($movement->batch_id);
 
@@ -100,5 +108,14 @@ class WriteOffExpiredUseCase
                 quantity: $quantity,
             ));
         });
+    }
+
+    private function freeQuantity(int $batchId, int $warehouseId): float
+    {
+        return max(0.0, round(
+            $this->batchLocationService->quantityInWarehouse($batchId, $warehouseId)
+                - $this->reservations->reservedInWarehouse($batchId, $warehouseId),
+            3,
+        ));
     }
 }

@@ -137,6 +137,7 @@ class ReportDataCollector
     private function movementsQuery(array $filters, Carbon $from, Carbon $to): Builder
     {
         $query = StockMovementModel::with(['variant.genericProduct', 'warehouse', 'user'])
+            ->notCancelled()
             ->whereBetween('created_at', [$from, $to]);
 
         if (!empty($filters['type'])) {

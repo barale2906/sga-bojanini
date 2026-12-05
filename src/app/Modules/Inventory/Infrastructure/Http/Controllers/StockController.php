@@ -24,7 +24,7 @@ class StockController extends Controller
     public function index(Request $request): JsonResponse
     {
         $query = StockSummaryModel::with(['variant.genericProduct.category', 'warehouse'])
-            ->where('available_quantity', '>', 0);
+            ->where('total_quantity', '>', 0);
 
         if ($request->filled('warehouse_id')) {
             $this->assertWarehouseAccess($request->user(), $request->integer('warehouse_id'));
@@ -56,6 +56,7 @@ class StockController extends Controller
             $query->whereExists(function ($sub) use ($costCenterId, $like) {
                 $sub->selectRaw('1')
                     ->from('stock_movements as sm')
+                    ->where('sm.status', '!=', 'cancelled')
                     ->whereColumn('sm.product_variant_id', 'stock_summaries.product_variant_id')
                     ->whereColumn('sm.warehouse_id', 'stock_summaries.warehouse_id');
 
@@ -88,10 +89,11 @@ class StockController extends Controller
     private function latestNote(int $variantId, int $warehouseId): ?string
     {
         $row = \App\Modules\Inventory\Infrastructure\Persistence\Models\StockMovementModel::query()
+            ->notCancelled()
             ->where('product_variant_id', $variantId)
             ->where('warehouse_id', $warehouseId)
             ->where(fn ($q) => $q->whereRaw("COALESCE(item_notes, '') <> ''")->orWhereRaw("COALESCE(reason, '') <> ''"))
-            ->orderByDesc('movement_date')
+            ->orderByRaw('COALESCE(movement_date, created_at) DESC')
             ->orderByDesc('id')
             ->first(['item_notes', 'reason']);
 

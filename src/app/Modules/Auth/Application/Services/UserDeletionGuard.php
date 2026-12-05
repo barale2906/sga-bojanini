@@ -13,7 +13,7 @@ use App\Modules\Shared\Infrastructure\Persistence\References;
 class UserDeletionGuard
 {
     private const OPERATIONS = [
-        'movement_documents' => ['user_id'],
+        'movement_documents' => ['user_id', 'assigned_receiver_id', 'cancelled_by'],
         'stock_movements' => ['user_id'],
         'movement_signatures' => ['user_id'],
         'kit_transactions' => ['user_id'],

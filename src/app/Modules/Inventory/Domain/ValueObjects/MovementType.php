@@ -19,6 +19,19 @@ enum MovementType: string
     case EXPIRATION_WRITE_OFF = 'expiration_write_off';
     case LOSS = 'loss';
 
+    public function label(): string
+    {
+        return match ($this) {
+            self::ENTRY                => 'Entrada',
+            self::EXIT                 => 'Salida',
+            self::TRANSFER             => 'Traslado',
+            self::ADJUSTMENT           => 'Ajuste',
+            self::RETURN               => 'Devolución',
+            self::EXPIRATION_WRITE_OFF => 'Baja por vencimiento',
+            self::LOSS                 => 'Baja de inventario',
+        };
+    }
+
     public function reducesStock(): bool
     {
         return match ($this) {

@@ -7,6 +7,7 @@ namespace App\Modules\Inventory\Infrastructure\Http\Controllers;
 use App\Modules\Catalog\Infrastructure\Persistence\Models\ImportLogModel;
 use App\Modules\Inventory\Application\Services\StorageAllocationService;
 use App\Modules\Inventory\Application\UseCases\AdjustStockUseCase;
+use App\Modules\Inventory\Application\UseCases\CancelPendingDocumentUseCase;
 use App\Modules\Inventory\Application\UseCases\SendDocumentEmailUseCase;
 use App\Modules\Inventory\Application\UseCases\ConfirmMovementUseCase;
 use App\Modules\Inventory\Application\UseCases\ImportInitialEntriesUseCase;
@@ -36,7 +37,6 @@ use App\Modules\Inventory\Infrastructure\Persistence\Models\StockMovementModel;
 use Barryvdh\DomPDF\Facade\Pdf;
 use App\Modules\Shared\Infrastructure\Http\Traits\ApiResponse;
 use App\Modules\Shared\Infrastructure\Http\Traits\ChecksWarehouseAccess;
-use Carbon\Carbon;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -199,11 +199,11 @@ class MovementController extends Controller
         $query = StockMovementModel::with(['variant.genericProduct.category', 'batch', 'user', 'document.costCenter', 'document.medicalService']);
 
         if ($request->filled('date_from')) {
-            $query->whereDate('movement_date', '>=', Carbon::parse($request->date_from)->startOfDay());
+            $query->effectiveFrom((string) $request->input('date_from'));
         }
 
         if ($request->filled('date_to')) {
-            $query->whereDate('movement_date', '<=', Carbon::parse($request->date_to)->endOfDay());
+            $query->effectiveTo((string) $request->input('date_to'));
         }
 
         if ($request->filled('warehouse_id')) {
@@ -274,14 +274,14 @@ class MovementController extends Controller
     /** Lista documentos de movimiento con filtros (para comprobantes y reimpresión). */
     public function indexDocuments(Request $request): JsonResponse
     {
-        $query = MovementDocumentModel::with(['warehouse', 'warehouseTo', 'user', 'costCenter', 'medicalService', 'signatures']);
+        $query = MovementDocumentModel::with(['warehouse', 'warehouseTo', 'user', 'costCenter', 'medicalService', 'signatures', 'assignedReceiver', 'cancelledBy']);
 
         if ($request->filled('date_from')) {
-            $query->whereDate('movement_date', '>=', Carbon::parse($request->input('date_from'))->startOfDay());
+            $query->effectiveFrom((string) $request->input('date_from'));
         }
 
         if ($request->filled('date_to')) {
-            $query->whereDate('movement_date', '<=', Carbon::parse($request->input('date_to'))->endOfDay());
+            $query->effectiveTo((string) $request->input('date_to'));
         }
 
         if ($request->filled('warehouse_id')) {
@@ -347,6 +347,8 @@ class MovementController extends Controller
             'costCenter',
             'medicalService',
             'signatures',
+            'assignedReceiver',
+            'cancelledBy',
         ])->find($id);
 
         if ($document === null) {
@@ -358,19 +360,25 @@ class MovementController extends Controller
         return $this->success(new MovementDocumentResource($document), 'Detalle del comprobante');
     }
 
-    public function cancelPendingDocument(int $id, Request $request): JsonResponse
+    /**
+     * Anula un pendiente (ruta anterior, que usan las versiones ya instaladas de
+     * la app). El registro se conserva; el motivo aquí es opcional.
+     */
+    public function cancelPendingDocument(int $id, Request $request, CancelPendingDocumentUseCase $useCase): JsonResponse
     {
-        $document = MovementDocumentModel::with('movements')->findOrFail($id);
+        $request->validate(['reason' => ['nullable', 'string', 'max:500']]);
+
+        $document = MovementDocumentModel::findOrFail($id);
 
         if ($document->status->value !== 'pending_signature') {
-            return $this->error('Solo se pueden cancelar documentos pendientes de firma.', 422);
+            return $this->error('Solo se pueden anular documentos pendientes de firma.', 422);
         }
 
-        $this->assertDocumentAccess($request, $document);
+        $this->assertWarehouseAccess($request->user(), (int) $document->warehouse_id);
 
-        $document->delete();
+        $useCase->execute($id, (int) $request->user()->id, (string) $request->input('reason', 'Sin motivo registrado'));
 
-        return $this->success(null, 'Documento pendiente cancelado exitosamente');
+        return $this->success(null, 'Documento pendiente anulado');
     }
 
     public function confirm(int $id, ConfirmMovementRequest $request, ConfirmMovementUseCase $useCase): JsonResponse
@@ -378,7 +386,14 @@ class MovementController extends Controller
         $document = MovementDocumentModel::findOrFail($id);
         $this->assertDocumentAccess($request, $document);
 
-        $document = $useCase->execute($id, $request->signers(), (int) $request->user()->id);
+        $signers = $request->signers();
+
+        // Si quien entrega ya firmó al preparar el comprobante, esa firma se conserva.
+        if (! $request->has('delivered_by') && $document->signatures()->where('role', 'delivered_by')->exists()) {
+            unset($signers['delivered_by']);
+        }
+
+        $document = $useCase->execute($id, $signers, (int) $request->user()->id);
 
         return $this->success(new MovementDocumentResource($document), 'Documento confirmado exitosamente');
     }
@@ -418,6 +433,7 @@ class MovementController extends Controller
             'costCenter',
             'medicalService',
             'signatures',
+            'cancelledBy',
         ])->findOrFail($id);
 
         $this->assertDocumentAccess($request, $document);

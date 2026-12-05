@@ -31,6 +31,18 @@ class MovementDocumentResource extends JsonResource
                 : $this->status,
             'created_at'          => $this->created_at?->toIso8601String(),
 
+            // Pendientes de firma: antigüedad, receptor asignado y anulación.
+            'days_pending'         => $this->daysPending(),
+            'alert_level'          => $this->signatureAlertLevel(),
+            'assigned_receiver_id' => $this->assigned_receiver_id,
+            'assigned_receiver_name' => $this->relationLoaded('assignedReceiver') ? $this->assignedReceiver?->name : null,
+            'delivery_signed'      => $this->relationLoaded('signatures')
+                ? $this->signatures->contains('role', 'delivered_by')
+                : null,
+            'cancelled_at'         => $this->cancelled_at?->toIso8601String(),
+            'cancelled_by_name'    => $this->relationLoaded('cancelledBy') ? $this->cancelledBy?->name : null,
+            'cancel_reason'        => $this->cancel_reason,
+
             'warehouse_name'   => $this->relationLoaded('warehouse') && $this->warehouse
                 ? $this->warehouse->name
                 : null,

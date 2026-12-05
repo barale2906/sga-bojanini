@@ -8,6 +8,7 @@ use App\Modules\Auth\Infrastructure\Persistence\Models\UserModel;
 use App\Modules\CostCenter\Infrastructure\Persistence\Models\CostCenterModel;
 use App\Modules\CostCenter\Infrastructure\Persistence\Models\MedicalServiceModel;
 use App\Modules\Inventory\Domain\ValueObjects\MovementStatus;
+use App\Modules\Inventory\Infrastructure\Persistence\Models\Concerns\FiltersByEffectiveDate;
 use App\Modules\Warehouse\Infrastructure\Persistence\Models\WarehouseModel;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -15,6 +16,8 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class MovementDocumentModel extends Model
 {
+    use FiltersByEffectiveDate;
+
     public const UPDATED_AT = null;
 
     protected $table = 'movement_documents';
@@ -34,6 +37,12 @@ class MovementDocumentModel extends Model
         'movement_date',
         'user_id',
         'status',
+        'assigned_receiver_id',
+        'cancelled_by',
+        'cancelled_at',
+        'cancel_reason',
+        'signature_alert_stage',
+        'signature_alerted_on',
     ];
 
     protected function casts(): array
@@ -42,7 +51,43 @@ class MovementDocumentModel extends Model
             'status'        => MovementStatus::class,
             'movement_date' => 'datetime',
             'created_at'    => 'datetime',
+            'cancelled_at'  => 'datetime',
+            'signature_alert_stage' => 'integer',
+            'signature_alerted_on'  => 'date',
         ];
+    }
+
+    public function assignedReceiver(): BelongsTo
+    {
+        return $this->belongsTo(UserModel::class, 'assigned_receiver_id');
+    }
+
+    public function cancelledBy(): BelongsTo
+    {
+        return $this->belongsTo(UserModel::class, 'cancelled_by');
+    }
+
+    /** Días calendario que lleva sin firmar; null si no está pendiente. */
+    public function daysPending(): ?int
+    {
+        if ($this->status !== MovementStatus::PENDING_SIGNATURE || $this->created_at === null) {
+            return null;
+        }
+
+        return (int) abs($this->created_at->copy()->startOfDay()->diffInDays(now()->startOfDay()));
+    }
+
+    /** `warning` u `overdue` según la antigüedad del pendiente; null si aún no amerita aviso. */
+    public function signatureAlertLevel(): ?string
+    {
+        $days = $this->daysPending();
+
+        return match (true) {
+            $days === null                                            => null,
+            $days >= (int) config('sga.pending_signature.overdue_days') => 'overdue',
+            $days >= (int) config('sga.pending_signature.warning_days') => 'warning',
+            default                                                   => null,
+        };
     }
 
     public function warehouse(): BelongsTo

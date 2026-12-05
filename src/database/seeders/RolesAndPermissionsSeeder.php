@@ -163,7 +163,7 @@ class RolesAndPermissionsSeeder extends Seeder
             'lotes.ver', 'lotes.crear',
             'stock.ver',
             'movimientos.entrada', 'movimientos.salida', 'movimientos.transferir',
-            'movimientos.confirmar', 'movimientos.cancelar', 'movimientos.enviar_correo',
+            'movimientos.confirmar', 'movimientos.enviar_correo',
             'lecturas.ver', 'lecturas.crear',
             'tablero.ver',
             'notificaciones.ver',

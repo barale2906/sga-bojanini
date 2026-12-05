@@ -255,7 +255,7 @@ class InventoryTest extends TestCase
 
         $center = CostCenterModel::where('type', 'internal')->first();
 
-        $this->withHeaders($this->auth())
+        $response = $this->withHeaders($this->auth())
             ->postJson('/api/v1/movements/exit', [
                 'warehouse_id'   => $setup['warehouse']->id,
                 'cost_center_id' => $center->id,
@@ -264,6 +264,8 @@ class InventoryTest extends TestCase
             ])
             ->assertStatus(201)
             ->assertJsonPath('success', true);
+
+        $this->confirmDocument($response->json('data.id'));
 
         $this->assertSame(1, KitTransactionModel::count());
 
@@ -989,7 +991,7 @@ class InventoryTest extends TestCase
 
         $center = CostCenterModel::where('type', 'internal')->first();
 
-        $this->withHeaders($this->auth())
+        $response = $this->withHeaders($this->auth())
             ->postJson('/api/v1/movements/exit', [
                 'warehouse_id'   => $setup['warehouse']->id,
                 'cost_center_id' => $center->id,
@@ -998,6 +1000,8 @@ class InventoryTest extends TestCase
             ])
             ->assertStatus(201)
             ->assertJsonPath('success', true);
+
+        $this->confirmDocument($response->json('data.id'));
 
         $this->assertSame(1, KitTransactionModel::count());
 
@@ -1131,13 +1135,17 @@ class InventoryTest extends TestCase
 
         $center = CostCenterModel::where('type', 'internal')->first();
 
-        $this->withHeaders($this->auth())
+        $response = $this->withHeaders($this->auth())
             ->postJson('/api/v1/movements/exit', [
                 'warehouse_id'   => $setup['warehouse']->id,
                 'cost_center_id' => $center->id,
                 'items'          => [['generic_product_id' => $kitGeneric->id, 'quantity' => 1, 'location_id' => $setup['location']->id]],
             ])
             ->assertStatus(201);
+
+        Event::assertNotDispatched(StockBelowReorderPoint::class);
+
+        $this->confirmDocument($response->json('data.id'));
 
         Event::assertDispatched(
             StockBelowReorderPoint::class,
@@ -1271,7 +1279,7 @@ class InventoryTest extends TestCase
         $this->assertNotSame($num1, $num2);
     }
 
-    public function test_cancelar_documento_pendiente_lo_elimina(): void
+    public function test_cancelar_documento_pendiente_lo_anula_y_conserva_el_registro(): void
     {
         $setup   = $this->createWarehouseSetup();
         $generic = $this->getGeneric('000001');
@@ -1306,8 +1314,9 @@ class InventoryTest extends TestCase
             ->assertStatus(200)
             ->assertJsonPath('success', true);
 
-        $this->assertDatabaseMissing('movement_documents', ['id' => $documentId]);
-        $this->assertDatabaseMissing('stock_movements', ['movement_document_id' => $documentId]);
+        $this->assertDatabaseHas('movement_documents', ['id' => $documentId, 'status' => 'cancelled']);
+        $this->assertDatabaseHas('stock_movements', ['movement_document_id' => $documentId, 'status' => 'cancelled']);
+        $this->assertDatabaseMissing('stock_movements', ['movement_document_id' => $documentId, 'status' => 'pending_signature']);
     }
 
     public function test_cancelar_documento_confirmado_retorna_error(): void
@@ -1710,6 +1719,160 @@ class InventoryTest extends TestCase
         $this->assertStringContainsString('Ajuste', $lines[0]);
         $this->assertStringEndsWith('] Diferencia en estante', $lines[0]);
         $this->assertSame('Nota original de la entrada', $lines[1]);
+    }
+
+    public function test_salida_kit_a_centro_interno_descuenta_una_sola_vez_al_firmar(): void
+    {
+        [$setup, $gasaLot, $documentId] = $this->createPendingKitExit();
+
+        $this->assertEquals(50, $gasaLot->fresh()->quantity_available);
+        $this->assertSame(
+            ['pending_signature'],
+            StockMovementModel::where('movement_document_id', $documentId)->get()
+                ->map(fn ($m) => $m->status->value)->unique()->values()->all(),
+        );
+
+        $this->confirmDocument($documentId);
+
+        $this->assertEquals(40, $gasaLot->fresh()->quantity_available);
+        $this->assertDatabaseHas('stock_summaries', [
+            'product_variant_id' => $gasaLot->product_variant_id,
+            'warehouse_id'       => $setup['warehouse']->id,
+            'available_quantity' => 40,
+        ]);
+    }
+
+    public function test_anular_salida_de_kit_pendiente_no_altera_stock_y_conserva_el_registro(): void
+    {
+        [, $gasaLot, $documentId] = $this->createPendingKitExit();
+
+        $this->withHeaders($this->auth())
+            ->deleteJson("/api/v1/movement-documents/{$documentId}/pending")
+            ->assertStatus(200);
+
+        $this->assertEquals(50, $gasaLot->fresh()->quantity_available);
+        $this->assertSame(1, KitTransactionModel::count());
+        $this->assertDatabaseMissing('stock_movements', ['movement_document_id' => $documentId, 'status' => 'pending_signature']);
+        $this->assertDatabaseHas('stock_movements', ['movement_document_id' => $documentId, 'status' => 'cancelled']);
+    }
+
+    public function test_confirmar_comprobante_antiguo_con_kit_ya_descontado_no_vuelve_a_descontar(): void
+    {
+        [, $gasaLot, $documentId] = $this->createPendingKitExit();
+        $this->simulateAlreadyAppliedKitLines($documentId);
+
+        $this->confirmDocument($documentId);
+
+        $this->assertEquals(40, $gasaLot->fresh()->quantity_available);
+    }
+
+    public function test_cancelar_comprobante_antiguo_con_kit_ya_descontado_devuelve_el_stock(): void
+    {
+        [$setup, $gasaLot, $documentId] = $this->createPendingKitExit();
+        $this->simulateAlreadyAppliedKitLines($documentId);
+        $this->assertEquals(40, $gasaLot->fresh()->quantity_available);
+
+        $this->withHeaders($this->auth())
+            ->deleteJson("/api/v1/movement-documents/{$documentId}/pending")
+            ->assertStatus(200);
+
+        $this->assertEquals(50, $gasaLot->fresh()->quantity_available);
+        $this->assertDatabaseHas('stock_summaries', [
+            'product_variant_id' => $gasaLot->product_variant_id,
+            'warehouse_id'       => $setup['warehouse']->id,
+            'available_quantity' => 50,
+        ]);
+        $this->assertDatabaseHas('movement_documents', ['id' => $documentId, 'status' => 'cancelled']);
+    }
+
+    public function test_ajuste_baja_y_devolucion_guardan_fecha_de_movimiento(): void
+    {
+        $setup   = $this->createWarehouseSetup();
+        $variant = $this->getVariant('000001');
+        $batch   = $this->createBatch($variant->id, 'LOT-FECHA', now()->addMonths(3)->format('Y-m-d'), 50, $setup['location'], $setup['warehouse']->id);
+
+        $common = [
+            'warehouse_id'       => $setup['warehouse']->id,
+            'product_variant_id' => $variant->id,
+            'batch_id'           => $batch->id,
+            'location_id'        => $setup['location']->id,
+            'reason'             => 'Prueba de fecha',
+        ];
+
+        foreach (['adjustment' => -1, 'loss' => 1, 'return' => 1, 'write-off' => 1] as $endpoint => $quantity) {
+            if ($endpoint === 'write-off') {
+                $batch->update(['expiration_date' => now()->subDay()->format('Y-m-d')]);
+            }
+
+            $response = $this->withHeaders($this->auth())
+                ->postJson("/api/v1/movements/{$endpoint}", $common + ['quantity' => $quantity])
+                ->assertStatus(201);
+
+            $movement = StockMovementModel::findOrFail($response->json('data.id'));
+            $this->assertNotNull($movement->movement_date, $endpoint);
+            $this->assertNotNull($movement->document->movement_date, $endpoint);
+        }
+    }
+
+    public function test_filtro_por_fecha_incluye_registros_sin_fecha_de_movimiento(): void
+    {
+        $setup   = $this->createWarehouseSetup();
+        $variant = $this->getVariant('000001');
+        // createBatch registra una entrada sin movement_date, como los registros históricos.
+        $this->createBatch($variant->id, 'LOT-SIN-FECHA', now()->addMonths(3)->format('Y-m-d'), 5, $setup['location'], $setup['warehouse']->id);
+        $this->assertNull(StockMovementModel::firstOrFail()->movement_date);
+
+        $today     = now()->format('Y-m-d');
+        $yesterday = now()->subDay()->format('Y-m-d');
+
+        foreach (['movements', 'movement-documents'] as $resource) {
+            $this->withHeaders($this->auth())
+                ->getJson("/api/v1/{$resource}?date_from={$today}&date_to={$today}")
+                ->assertStatus(200)
+                ->assertJsonPath('meta.total', 1);
+
+            $this->withHeaders($this->auth())
+                ->getJson("/api/v1/{$resource}?date_to={$yesterday}")
+                ->assertJsonPath('meta.total', 0);
+        }
+    }
+
+    /**
+     * Salida de 2 kits (10 gasas) a un centro interno, pendiente de firma.
+     *
+     * @return array{0: array, 1: BatchModel, 2: int} almacén, lote de gasa e id del comprobante
+     */
+    private function createPendingKitExit(): array
+    {
+        $setup = $this->createWarehouseSetup();
+        $gasa  = $this->getVariant('000002');
+        $aguja = $this->getVariant('000001');
+
+        $gasaLot = $this->createBatch($gasa->id, 'LOT-GASA', now()->addMonths(3)->format('Y-m-d'), 50, $setup['location'], $setup['warehouse']->id);
+        $this->createBatch($aguja->id, 'LOT-AGUJA', now()->addMonths(3)->format('Y-m-d'), 100, $setup['location'], $setup['warehouse']->id);
+        $this->recalculateStock($gasa->id, $setup['warehouse']->id);
+        $this->recalculateStock($aguja->id, $setup['warehouse']->id);
+
+        $response = $this->withHeaders($this->auth())
+            ->postJson('/api/v1/movements/exit', [
+                'warehouse_id'   => $setup['warehouse']->id,
+                'cost_center_id' => CostCenterModel::where('type', 'internal')->firstOrFail()->id,
+                'items'          => [['generic_product_id' => $this->getGeneric('000003')->id, 'quantity' => 2]],
+            ])
+            ->assertStatus(201);
+
+        return [$setup, $gasaLot, (int) $response->json('data.id')];
+    }
+
+    /** Deja el comprobante como lo generaba la versión anterior: líneas de kit confirmadas y descontadas. */
+    private function simulateAlreadyAppliedKitLines(int $documentId): void
+    {
+        foreach (StockMovementModel::where('movement_document_id', $documentId)->get() as $line) {
+            app(\App\Modules\Inventory\Domain\Services\BatchLocationService::class)
+                ->withdraw($line->batch_id, $line->warehouse_id, abs((float) $line->quantity), $line->location_from_id);
+            $line->update(['status' => 'confirmed', 'movement_date' => null]);
+            $this->recalculateStock($line->product_variant_id, $line->warehouse_id);
+        }
     }
 
     private function createWarehouseSetup(string $suffix = ''): array

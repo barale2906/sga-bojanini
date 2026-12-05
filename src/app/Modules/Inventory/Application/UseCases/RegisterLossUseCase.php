@@ -4,10 +4,12 @@ declare(strict_types=1);
 
 namespace App\Modules\Inventory\Application\UseCases;
 
+use App\Modules\Inventory\Application\Services\MovementTimestamp;
 use App\Modules\Inventory\Domain\Events\StockMovementCreated;
 use App\Modules\Inventory\Domain\Exceptions\InsufficientStockException;
 use App\Modules\Inventory\Domain\Services\BatchLocationService;
 use App\Modules\Inventory\Domain\Services\DocumentNumberGenerator;
+use App\Modules\Inventory\Domain\Services\StockReservationService;
 use App\Modules\Inventory\Domain\ValueObjects\MovementStatus;
 use App\Modules\Inventory\Infrastructure\Persistence\Models\BatchModel;
 use App\Modules\Inventory\Infrastructure\Persistence\Models\MovementDocumentModel;
@@ -28,6 +30,7 @@ use Illuminate\Support\Facades\DB;
 class RegisterLossUseCase
 {
     public function __construct(
+        private readonly StockReservationService $reservations,
         private readonly BatchLocationService $batchLocationService,
         private readonly DocumentNumberGenerator $numberGenerator,
     ) {}
@@ -43,13 +46,14 @@ class RegisterLossUseCase
             $batch = BatchModel::findOrFail($data['batch_id']);
 
             $this->batchLocationService->assertLocationInWarehouse((int) $data['location_id'], (int) $data['warehouse_id']);
-            $this->assertLocationHasStock($batch, (int) $data['location_id'], (float) $data['quantity']);
+            $this->assertLocationHasFreeStock($batch, (int) $data['warehouse_id'], (int) $data['location_id'], (float) $data['quantity']);
 
             $document = MovementDocumentModel::create([
                 'document_number' => $this->numberGenerator->next('loss'),
                 'document_type'   => 'loss',
                 'warehouse_id'    => $data['warehouse_id'],
                 'reason'          => $data['reason'],
+                'movement_date'   => MovementTimestamp::resolve(null),
                 'user_id'         => $data['user_id'],
                 'status'          => MovementStatus::PENDING_SIGNATURE->value,
             ]);
@@ -64,6 +68,7 @@ class RegisterLossUseCase
                 'quantity'             => -(float) $data['quantity'],
                 'reason'               => $data['reason'],
                 'item_notes'           => $data['notes'] ?? null,
+                'movement_date'        => $document->movement_date,
                 'user_id'              => $data['user_id'],
                 'status'               => MovementStatus::PENDING_SIGNATURE->value,
             ]);
@@ -93,6 +98,28 @@ class RegisterLossUseCase
                 quantity: $quantity,
             ));
         });
+    }
+
+    /**
+     * Al registrar la baja solo se puede tomar lo que no esté apartado por otros
+     * movimientos pendientes de firma.
+     *
+     * @throws InsufficientStockException
+     */
+    private function assertLocationHasFreeStock(BatchModel $batch, int $warehouseId, int $locationId, float $quantity): void
+    {
+        $free = max(0.0, round(min(
+            $this->batchLocationService->quantityInLocation($batch->id, $locationId)
+                - $this->reservations->reservedInLocation($batch->id, $warehouseId, $locationId),
+            $this->batchLocationService->quantityInWarehouse($batch->id, $warehouseId)
+                - $this->reservations->reservedInWarehouse($batch->id, $warehouseId),
+        ), 3));
+
+        if ($quantity > $free) {
+            throw new InsufficientStockException(
+                "El lote {$batch->lot_number} solo tiene {$free} unidades disponibles en esta ubicación, se pidieron {$quantity}."
+            );
+        }
     }
 
     /**

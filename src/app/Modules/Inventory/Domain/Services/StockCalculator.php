@@ -10,6 +10,10 @@ use Illuminate\Support\Facades\DB;
 
 class StockCalculator
 {
+    public function __construct(
+        private readonly StockReservationService $reservations,
+    ) {}
+
     public function getCurrentStock(int $productVariantId, int $warehouseId): float
     {
         $summary = StockSummaryModel::where('product_variant_id', $productVariantId)
@@ -55,7 +59,8 @@ class StockCalculator
 
     /**
      * Recalcula el resumen de stock de una variante en un almacén a partir de
-     * los lotes vigentes (status = 'active' y expiration_date >= hoy).
+     * los lotes vigentes (status = 'active' y expiration_date >= hoy). Lo
+     * apartado por movimientos pendientes de firma no cuenta como disponible.
      */
     public function recalculateSummary(int $productVariantId, int $warehouseId): void
     {
@@ -69,6 +74,8 @@ class StockCalculator
             ->whereDate('batches.expiration_date', '>=', Carbon::today())
             ->sum('batch_location.quantity');
 
+        $reserved = min((float) $totalQuantity, $this->reservations->reservedForVariant($productVariantId, $warehouseId));
+
         StockSummaryModel::updateOrCreate(
             [
                 'product_variant_id' => $productVariantId,
@@ -76,7 +83,8 @@ class StockCalculator
             ],
             [
                 'total_quantity'     => $totalQuantity,
-                'available_quantity' => $totalQuantity,
+                'reserved_quantity'  => $reserved,
+                'available_quantity' => round((float) $totalQuantity - $reserved, 3),
                 'last_movement_at'   => now(),
             ],
         );
