@@ -13,6 +13,7 @@ use App\Modules\Catalog\Infrastructure\Http\Requests\StoreSupplierRequest;
 use App\Modules\Catalog\Infrastructure\Http\Requests\UpdateSupplierRequest;
 use App\Modules\Catalog\Infrastructure\Http\Resources\SupplierResource;
 use App\Modules\Shared\Infrastructure\Http\Traits\ApiResponse;
+use App\Modules\Shared\Infrastructure\Http\Traits\ReadsBooleanFilters;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Controller;
@@ -20,11 +21,12 @@ use Illuminate\Routing\Controller;
 class SupplierController extends Controller
 {
     use ApiResponse;
+    use ReadsBooleanFilters;
 
     public function index(Request $request, SupplierRepositoryInterface $repository): JsonResponse
     {
         $suppliers = $repository->findAll([
-            'is_active' => $request->query('is_active'),
+            'is_active' => $this->booleanFilter($request, 'is_active'),
             'search'    => $request->query('search'),
             'type'      => $request->query('type'),
         ]);
