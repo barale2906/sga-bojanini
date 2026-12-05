@@ -46,6 +46,12 @@ class BatchResource extends JsonResource
             // Con filtro de almacén, quantity_available es el saldo en ESE almacén.
             'quantity_available'  => $batch->getAttribute('warehouse_quantity') ?? $batch->quantity_available,
             'total_quantity_available' => $batch->quantity_available,
+            // Apartado por pendientes de firma en el almacén filtrado, y lo que
+            // realmente se puede tomar. Null sin filtro de almacén.
+            'quantity_reserved'   => $batch->getAttribute('warehouse_reserved'),
+            'quantity_free'       => $batch->getAttribute('warehouse_reserved') === null
+                ? null
+                : max(0.0, round((float) $batch->getAttribute('warehouse_quantity') - (float) $batch->getAttribute('warehouse_reserved'), 3)),
             'accessible_quantity' => $warehouseBreakdown !== null
                 ? (float) collect($warehouseBreakdown)->sum('quantity')
                 : null,

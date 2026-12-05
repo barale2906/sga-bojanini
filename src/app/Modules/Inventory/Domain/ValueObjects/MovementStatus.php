@@ -8,4 +8,6 @@ enum MovementStatus: string
 {
     case PENDING_SIGNATURE = 'pending_signature';
     case CONFIRMED         = 'confirmed';
+    /** Anulado sin firmar: se conserva como registro y no afecta el inventario. */
+    case CANCELLED         = 'cancelled';
 }

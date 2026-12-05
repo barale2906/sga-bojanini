@@ -42,9 +42,11 @@ Schedule::command('sga:cleanup-report-exports')
     ->dailyAt('02:00')
     ->name('sga:cleanup-report-exports');
 
-Schedule::command('sga:cleanup-pending-movements')
-    ->dailyAt('03:00')
-    ->name('sga:cleanup-pending-movements');
+// Los pendientes de firma no se borran: se avisa al encargado del almacén.
+Schedule::command('sga:check-pending-signatures')
+    ->dailyAt('06:45')
+    ->name('sga:check-pending-signatures')
+    ->withoutOverlapping();
 
 Schedule::command('medsys:sync-procedure-types')
     ->weeklyOn(1, '04:00')   // Lunes a las 4 AM

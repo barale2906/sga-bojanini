@@ -24,6 +24,7 @@ class FEFOService
 {
     public function __construct(
         private readonly BatchLocationService $batchLocationService,
+        private readonly StockReservationService $reservations,
     ) {}
 
     /**
@@ -92,11 +93,15 @@ class FEFOService
             $this->assertNotExpired($batch);
         }
 
-        $available = $this->batchLocationService->quantityInWarehouse($batch->id, $warehouseId);
+        $this->lockBatches([$batch->id]);
+
+        $reserved  = $this->reservations->reservedByBatch([$batch->id], $warehouseId, lock: true)[$batch->id] ?? 0.0;
+        $available = max(0.0, round($this->batchLocationService->quantityInWarehouse($batch->id, $warehouseId) - $reserved, 3));
 
         if ($available < $quantity) {
             throw new InsufficientStockException(
                 "El lote {$batch->lot_number} solo tiene {$available} unidades disponibles en este almacén, se solicitaron {$quantity}."
+                .$this->reservedNote($reserved)
             );
         }
 
@@ -148,6 +153,9 @@ class FEFOService
             ->orderBy('batches.id')
             ->get();
 
+        $reserved = $this->discountReserved($batches, $warehouseId);
+        $batches  = $batches->filter(fn (BatchModel $batch) => (float) $batch->warehouse_quantity > 0)->values();
+
         $totalAvailable = round((float) $batches->sum('warehouse_quantity'), 3);
 
         if ($totalAvailable < $quantity) {
@@ -160,10 +168,50 @@ class FEFOService
 
             throw new InsufficientStockException(
                 "Stock insuficiente. Se requieren {$quantity} unidades pero solo hay {$totalAvailable} disponibles."
+                .$this->reservedNote($reserved)
             );
         }
 
         return $this->pickFromBatches($batches, $quantity);
+    }
+
+    /**
+     * Resta a cada lote lo apartado por movimientos pendientes de firma.
+     *
+     * @return float total apartado en los lotes candidatos
+     */
+    private function discountReserved(Collection $batches, int $warehouseId): float
+    {
+        $ids = $batches->pluck('id')->all();
+        $this->lockBatches($ids);
+
+        $reserved = $this->reservations->reservedByBatch($ids, $warehouseId, lock: true);
+
+        foreach ($batches as $batch) {
+            $batch->warehouse_quantity = max(0.0, round((float) $batch->warehouse_quantity - ($reserved[$batch->id] ?? 0.0), 3));
+        }
+
+        return round(array_sum($reserved), 3);
+    }
+
+    /**
+     * Serializa las selecciones simultáneas sobre los mismos lotes para que dos
+     * peticiones no aparten las mismas unidades.
+     *
+     * @param  int[]  $batchIds
+     */
+    private function lockBatches(array $batchIds): void
+    {
+        if ($batchIds !== [] && DB::transactionLevel() > 0) {
+            BatchModel::whereIn('id', $batchIds)->orderBy('id')->lockForUpdate()->pluck('id');
+        }
+    }
+
+    private function reservedNote(float $reserved): string
+    {
+        return $reserved > 0
+            ? " Hay {$reserved} unidad(es) apartadas por movimientos pendientes de firma."
+            : '';
     }
 
     /** @param  callable(Builder): Builder  $scope */

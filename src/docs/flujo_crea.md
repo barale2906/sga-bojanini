@@ -238,7 +238,7 @@ Este endpoint crea el producto en el catálogo. **No carga unidades al inventari
 
 ### 2b. Producto tipo Kit
 
-Un Kit es un producto compuesto que **no tiene entradas directas de inventario**. Cuando se registra una salida de kit, el sistema descuenta automáticamente sus componentes.
+Un Kit es un producto compuesto que **no tiene entradas directas de inventario**. Cuando se registra una salida de kit, el sistema calcula y descuenta automáticamente sus componentes: de inmediato en salidas a paciente y, en salidas a centro de costo interno, al confirmar el comprobante con las firmas.
 
 **Request Body**
 ```json

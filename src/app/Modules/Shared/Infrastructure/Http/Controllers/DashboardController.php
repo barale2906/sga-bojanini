@@ -60,6 +60,7 @@ class DashboardController extends Controller
                 ->count();
 
             $movementsToday = DB::table('stock_movements')
+                ->where('status', '!=', 'cancelled')
                 ->whereDate('created_at', today())
                 ->count();
 
@@ -67,6 +68,7 @@ class DashboardController extends Controller
                 ->join('product_variants as pv', 'stock_movements.product_variant_id', '=', 'pv.id')
                 ->join('product_generics as p', 'pv.generic_product_id', '=', 'p.id')
                 ->where('stock_movements.movement_type', 'exit')
+                ->where('stock_movements.status', '!=', 'cancelled')
                 ->where('stock_movements.created_at', '>=', now()->subMonth())
                 ->selectRaw('p.id, p.name, p.barcode, SUM(ABS(stock_movements.quantity)) as total_consumed')
                 ->groupBy('p.id', 'p.name', 'p.barcode')

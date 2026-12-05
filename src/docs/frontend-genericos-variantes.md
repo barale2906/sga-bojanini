@@ -340,7 +340,7 @@ La salida se registra sobre un **genérico**. El backend aplica FEFO cruzado: el
 }
 ```
 
-**Para salida de kit:** el `generic_product_id` es el ID del genérico de tipo `kit`. El backend explota los componentes y descuenta proporcionalmente.
+**Para salida de kit:** el `generic_product_id` es el ID del genérico de tipo `kit`. El backend explota los componentes y descuenta proporcionalmente: de inmediato en salidas a paciente; en salidas a centro de costo interno las líneas quedan `pending_signature` y el stock se descuenta al confirmar el comprobante.
 
 **Para salida con datos de paciente** (centro de costo externo):
 ```json

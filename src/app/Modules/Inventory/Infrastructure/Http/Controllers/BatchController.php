@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Modules\Inventory\Infrastructure\Http\Controllers;
 
+use App\Modules\Inventory\Domain\Services\StockReservationService;
 use App\Modules\Inventory\Infrastructure\Http\Resources\BatchResource;
 use App\Modules\Inventory\Infrastructure\Persistence\Models\BatchModel;
 use App\Modules\Shared\Infrastructure\Http\Traits\ApiResponse;
@@ -260,6 +261,7 @@ class BatchController extends Controller
                 ->sum(fn ($loc) => (float) $loc->pivot->quantity);
 
             $batch->setAttribute('warehouse_quantity', (float) $quantity);
+            $batch->setAttribute('warehouse_reserved', app(StockReservationService::class)->reservedInWarehouse($batch->id, $warehouseId));
         }
     }
 

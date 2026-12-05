@@ -12,6 +12,17 @@ return [
         'exit_other_warehouses_days' => (int) env('SGA_EXIT_OTHER_WAREHOUSES_DAYS', 90),
     ],
 
+    // Comprobantes sin firmar: avisos al encargado del almacén a los
+    // `warning_days` y `overdue_days`; después, a diario hasta que se resuelva.
+    'pending_signature' => [
+        'warning_days'   => (int) env('SGA_PENDING_SIGNATURE_WARNING_DAYS', 20),
+        'overdue_days'   => (int) env('SGA_PENDING_SIGNATURE_OVERDUE_DAYS', 30),
+        // Encargados: usuarios con este rol asignados al almacén del comprobante.
+        'manager_roles'  => ['jefe_almacen'],
+        // Si el almacén no tiene encargado asignado, el aviso no se pierde.
+        'fallback_roles' => ['administrador', 'super_administrador'],
+    ],
+
     'reorder' => [
         'check_interval'   => (int) env('SGA_REORDER_CHECK_INTERVAL', 60),
         'consumption_days' => (int) env('SGA_REORDER_CONSUMPTION_DAYS', 90),
