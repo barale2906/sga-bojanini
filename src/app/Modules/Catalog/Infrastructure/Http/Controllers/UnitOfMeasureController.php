@@ -13,6 +13,7 @@ use App\Modules\Catalog\Infrastructure\Http\Requests\StoreUnitOfMeasureRequest;
 use App\Modules\Catalog\Infrastructure\Http\Requests\UpdateUnitOfMeasureRequest;
 use App\Modules\Catalog\Infrastructure\Http\Resources\UnitOfMeasureResource;
 use App\Modules\Shared\Infrastructure\Http\Traits\ApiResponse;
+use App\Modules\Shared\Infrastructure\Http\Traits\ReadsBooleanFilters;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Controller;
@@ -20,12 +21,13 @@ use Illuminate\Routing\Controller;
 class UnitOfMeasureController extends Controller
 {
     use ApiResponse;
+    use ReadsBooleanFilters;
 
     public function index(Request $request, UnitOfMeasureRepositoryInterface $repository): JsonResponse
     {
         $units = $repository->findAll([
-            'is_active' => $request->query('is_active'),
-            'is_base'   => $request->query('is_base'),
+            'is_active' => $this->booleanFilter($request, 'is_active'),
+            'is_base'   => $this->booleanFilter($request, 'is_base'),
             'search'    => $request->query('search'),
         ]);
 

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Modules\Warehouse\Infrastructure\Http\Controllers;
 
 use App\Modules\Shared\Infrastructure\Http\Traits\ApiResponse;
+use App\Modules\Shared\Infrastructure\Http\Traits\ReadsBooleanFilters;
 use App\Modules\Shared\Infrastructure\Http\Traits\ChecksWarehouseAccess;
 use App\Modules\Warehouse\Application\DTOs\LocationData;
 use App\Modules\Warehouse\Application\UseCases\CreateLocationUseCase;
@@ -22,6 +23,7 @@ use Illuminate\Routing\Controller;
 class LocationController extends Controller
 {
     use ApiResponse;
+    use ReadsBooleanFilters;
     use ChecksWarehouseAccess;
 
     public function index(Request $request, LocationRepositoryInterface $repository, ZoneRepositoryInterface $zoneRepository): JsonResponse
@@ -39,7 +41,7 @@ class LocationController extends Controller
         $locations = $repository->findAll([
             'zone_id'       => $zoneId,
             'warehouse_ids' => $this->allowedWarehouseIds($request->user()),
-            'is_active'     => $request->query('is_active'),
+            'is_active'     => $this->booleanFilter($request, 'is_active'),
             'search'        => $request->query('search'),
         ]);
 
