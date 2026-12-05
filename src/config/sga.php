@@ -72,6 +72,13 @@ return [
         // Por encima de este número estimado de filas, el reporte se genera
         // en background (cola) en lugar de bloquear la petición HTTP.
         'async_row_threshold' => (int) env('SGA_REPORT_ASYNC_ROW_THRESHOLD', 1000),
+        // El PDF consume mucha memoria (unos 0,3 MB por fila). Por encima de
+        // este número de filas va a la cola, que es donde se amplía la memoria.
+        'pdf_async_row_threshold' => (int) env('SGA_REPORT_PDF_ASYNC_ROW_THRESHOLD', 300),
+        // Por encima de este se rechaza y se sugiere Excel o acotar.
+        'pdf_max_rows'        => (int) env('SGA_REPORT_PDF_MAX_ROWS', 1200),
+        // Límite de memoria de PHP en la cola mientras se genera un PDF.
+        'pdf_memory_limit'    => env('SGA_REPORT_PDF_MEMORY_LIMIT', '512M'),
         // Disco (config/filesystems.php) donde se guardan temporalmente los
         // reportes generados en background mientras el usuario los descarga.
         'disk'                => env('SGA_REPORT_DISK', 'local'),
