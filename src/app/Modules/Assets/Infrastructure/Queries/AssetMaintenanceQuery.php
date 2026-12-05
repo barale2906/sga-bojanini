@@ -59,7 +59,7 @@ class AssetMaintenanceQuery
         }
 
         if (! empty($filters['site_id'])) {
-            $query->whereHas('asset.currentPlace', fn ($q) => $q->where('site_id', $filters['site_id']));
+            $query->whereHas('asset', fn ($q) => $q->where('site_id', $filters['site_id']));
         }
 
         if (! empty($filters['asset_type'])) {

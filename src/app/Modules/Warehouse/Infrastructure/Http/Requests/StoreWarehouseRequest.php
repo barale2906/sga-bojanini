@@ -18,6 +18,7 @@ class StoreWarehouseRequest extends FormRequest
         return [
             'name'        => ['required', 'string', 'max:255'],
             'code'        => ['nullable', 'string', 'max:50', 'unique:warehouses,code'],
+            'site_id'     => ['nullable', 'integer'],
             'address'     => ['nullable', 'string'],
             'description' => ['nullable', 'string'],
 
@@ -43,6 +44,7 @@ class StoreWarehouseRequest extends FormRequest
     {
         return [
             'name.required'          => 'El nombre del almacén es obligatorio.',
+            'site_id.integer'        => 'La sede seleccionada no es válida.',
             'code.unique'            => 'Ya existe un almacén con este código.',
             'code.max'               => 'El código no puede tener más de 50 caracteres.',
             'zones.*.name.required'  => 'El nombre de cada zona es obligatorio.',

@@ -17,7 +17,7 @@ class AssetPlaceRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'site_id'   => ['required', 'integer', 'exists:asset_sites,id'],
+            'site_id'   => ['required', 'integer', 'exists:sites,id'],
             'name'      => ['required', 'string', 'max:120'],
             'is_active' => ['sometimes', 'boolean'],
         ];

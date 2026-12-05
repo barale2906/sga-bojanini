@@ -29,11 +29,11 @@ use App\Modules\Assets\Infrastructure\Persistence\Models\AssetCommentModel;
 use App\Modules\Assets\Infrastructure\Persistence\Models\AssetLocationHistoryModel;
 use App\Modules\Assets\Infrastructure\Persistence\Models\AssetModel;
 use App\Modules\Assets\Infrastructure\Persistence\Models\AssetMovementModel;
-use App\Modules\Assets\Infrastructure\Persistence\Models\AssetSiteModel;
 use App\Modules\Assets\Infrastructure\Queries\AssetQuery;
 use App\Modules\Auth\Infrastructure\Persistence\Models\UserModel;
 use App\Modules\Catalog\Infrastructure\Persistence\Models\SupplierModel;
 use App\Modules\Shared\Infrastructure\Http\Traits\ApiResponse;
+use App\Modules\Site\Infrastructure\Persistence\Models\SiteModel;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Controller;
@@ -96,7 +96,7 @@ class AssetController extends Controller
                     'asset_type'           => $c->asset_type->value,
                     'requires_maintenance' => $c->asset_type->requiresMaintenance(),
                 ]),
-            'sites'               => AssetSiteModel::where('is_active', true)->orderBy('name')
+            'sites'               => SiteModel::where('is_active', true)->orderBy('name')
                 ->with(['places' => fn ($q) => $q->where('is_active', true)->orderBy('name')])
                 ->get()
                 ->map(fn ($s) => [

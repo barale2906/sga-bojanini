@@ -36,6 +36,7 @@ class WarehouseParityTest extends TestCase
     {
         parent::setUp();
         $this->artisan('db:seed', ['--class' => 'Database\\Seeders\\RolesAndPermissionsSeeder']);
+        $this->artisan('db:seed', ['--class' => 'Database\\Seeders\\SiteSeeder']);
         $this->artisan('db:seed', ['--class' => 'Database\\Seeders\\CatalogSeeder']);
 
         $this->admin = UserModel::where('email', 'alexanderbarajas@gmail.com')->firstOrFail();

@@ -12,5 +12,6 @@ class WarehouseData
         public readonly ?string $address = null,
         public readonly ?string $description = null,
         public readonly ?bool $isActive = null,
+        public readonly ?int $siteId = null,
     ) {}
 }

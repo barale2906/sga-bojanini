@@ -2,15 +2,17 @@
 
 > Base URL: `{BASE_URL}/api/v1`. Todas las rutas requieren `Authorization: Bearer <token>` salvo que se indique lo contrario. Formato de respuestas y errores: ver [01-convenciones](01-convenciones.md).
 
-Endpoints en este módulo: **21**
+Endpoints en este módulo: **26**
+
+Cada almacén pertenece a una [sede](#sedes).
 
 ## `GET /api/v1/warehouses`
 
 **Permiso requerido:** `almacenes.ver`
 
-**Query params detectados:** `search`, `is_active`
+**Query params detectados:** `search`, `is_active`, `site_id`
 
-**Campos de respuesta (`WarehouseResource`):** `id`, `name`, `code`, `address`, `description`, `is_active`
+**Campos de respuesta (`WarehouseResource`):** `id`, `site_id`, `site`, `name`, `code`, `address`, `description`, `is_active`
 
 ---
 
@@ -20,7 +22,7 @@ Endpoints en este módulo: **21**
 
 **Parámetros de ruta:** `id`
 
-**Campos de respuesta (`WarehouseResource`):** `id`, `name`, `code`, `address`, `description`, `is_active`
+**Campos de respuesta (`WarehouseResource`):** `id`, `site_id`, `site`, `name`, `code`, `address`, `description`, `is_active`
 
 ---
 
@@ -33,6 +35,7 @@ Endpoints en este módulo: **21**
 | Campo | Requerido | Reglas |
 |---|---|---|
 | `name` | sí | `string`, `max:255` |
+| `site_id` | no* | `integer`, `nullable`. Sin él: conserva la actual o, al crear, usa la única sede activa (si no, 422) |
 | `code` | no | `string`, `max:50`, `unique:warehouses,code`, `nullable` |
 | `address` | no | `string`, `nullable` |
 | `description` | no | `string`, `nullable` |
@@ -52,9 +55,9 @@ Endpoints en este módulo: **21**
 | `zones.*.locations.*.max_weight_kg` | no | `numeric`, `min:0`, `nullable` |
 | `zones.*.locations.*.description` | no | `string`, `nullable` |
 
-**Campos de respuesta (`WarehouseResource`):** `id`, `name`, `code`, `address`, `description`, `is_active`
+**Campos de respuesta (`WarehouseResource`):** `id`, `site_id`, `site`, `name`, `code`, `address`, `description`, `is_active`
 
-**Campos de respuesta (`WarehouseWithZonesResource`):** `id`, `name`, `code`, `address`, `description`, `is_active`, `zones`
+**Campos de respuesta (`WarehouseWithZonesResource`):** `id`, `site_id`, `site`, `name`, `code`, `address`, `description`, `is_active`, `zones`
 
 ---
 
@@ -69,6 +72,7 @@ Endpoints en este módulo: **21**
 | Campo | Requerido | Reglas |
 |---|---|---|
 | `name` | sí | `string`, `max:255` |
+| `site_id` | no* | `integer`, `nullable`. Sin él: conserva la actual o, al crear, usa la única sede activa (si no, 422) |
 | `code` | no | `string`, `max:50`, `unique:warehouses,code`, `nullable` |
 | `address` | no | `string`, `nullable` |
 | `description` | no | `string`, `nullable` |
@@ -90,9 +94,9 @@ Endpoints en este módulo: **21**
 | `zones.*.locations.*.max_weight_kg` | no | `numeric`, `min:0`, `nullable` |
 | `zones.*.locations.*.description` | no | `string`, `nullable` |
 
-**Campos de respuesta (`WarehouseResource`):** `id`, `name`, `code`, `address`, `description`, `is_active`
+**Campos de respuesta (`WarehouseResource`):** `id`, `site_id`, `site`, `name`, `code`, `address`, `description`, `is_active`
 
-**Campos de respuesta (`WarehouseWithZonesResource`):** `id`, `name`, `code`, `address`, `description`, `is_active`, `zones`
+**Campos de respuesta (`WarehouseWithZonesResource`):** `id`, `site_id`, `site`, `name`, `code`, `address`, `description`, `is_active`, `zones`
 
 ---
 
@@ -301,3 +305,51 @@ Lista los usuarios con acceso explícito a un almacén.
 **Parámetros de ruta:** `id`
 
 ---
+
+## Sedes
+
+Inmuebles de la institución; agrupan almacenes y activos. Reglas completas en [frontend-sedes.md](../frontend-sedes.md).
+
+**Campos de respuesta (`SiteResource`):** `id`, `name`, `address`, `is_active`, `warehouses_count`, `assets_count`, `places_count`, `places` (`id`, `site_id`, `name`, `is_active`, `assets_count`)
+
+## `GET /api/v1/sites`
+
+**Permiso requerido:** `sedes.ver`, `almacenes.ver` o `activos.ver`
+
+**Query params:** `search`, `is_active` (con `1` omite también los sitios inactivos)
+
+---
+
+## `GET /api/v1/sites/{id}`
+
+**Permiso requerido:** `sedes.ver`, `almacenes.ver` o `activos.ver`
+
+---
+
+## `POST /api/v1/sites`
+
+**Permiso requerido:** `sedes.crear`
+
+**Body** (`application/json`):
+
+| Campo | Requerido | Reglas |
+|---|---|---|
+| `name` | sí | `string`, `max:120`, único (409) |
+| `address` | no | `string`, `max:255`, `nullable` |
+| `is_active` | no | `boolean` |
+
+---
+
+## `PUT /api/v1/sites/{id}`
+
+**Permiso requerido:** `sedes.editar`
+
+Mismo body que al crear. Sin `is_active` conserva el estado; envíe `address` completa (sin ella se borra).
+
+---
+
+## `DELETE /api/v1/sites/{id}`
+
+**Permiso requerido:** `sedes.eliminar`
+
+409 con el motivo si tiene almacenes, activos o sitios.

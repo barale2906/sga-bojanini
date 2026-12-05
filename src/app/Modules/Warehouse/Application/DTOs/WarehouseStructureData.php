@@ -16,5 +16,6 @@ class WarehouseStructureData
         public readonly ?string $description = null,
         public readonly array $zones = [],
         public readonly ?bool $isActive = null,
+        public readonly ?int $siteId = null,
     ) {}
 }

@@ -22,7 +22,7 @@ class AssetQuery
     public const SORTABLE = ['code', 'name', 'status', 'acquisition_date', 'warranty_until', 'created_at'];
 
     /** Relaciones necesarias para pintar un activo en listados. */
-    public const LIST_RELATIONS = ['category', 'currentPlace.site', 'responsible', 'nextMaintenance', 'pendingTransfer'];
+    public const LIST_RELATIONS = ['category', 'site', 'currentPlace.site', 'responsible', 'nextMaintenance', 'pendingTransfer'];
 
     public function paginate(array $filters, int $perPage = 15): LengthAwarePaginator
     {
@@ -70,10 +70,10 @@ class AssetQuery
 
         $bySite = $base()
             ->leftJoin('asset_places', 'asset_places.id', '=', 'assets.current_place_id')
-            ->leftJoin('asset_sites', 'asset_sites.id', '=', 'asset_places.site_id')
-            ->selectRaw('asset_sites.id as site_id, asset_sites.name as site, COUNT(*) as total')
-            ->groupBy('asset_sites.id', 'asset_sites.name')
-            ->orderBy('asset_sites.name')
+            ->leftJoin('sites', 'sites.id', '=', 'asset_places.site_id')
+            ->selectRaw('sites.id as site_id, sites.name as site, COUNT(*) as total')
+            ->groupBy('sites.id', 'sites.name')
+            ->orderBy('sites.name')
             ->get()
             ->map(fn ($row) => ['site_id' => $row->site_id, 'site' => $row->site ?? 'Fuera de las instalaciones', 'total' => (int) $row->total])
             ->all();
@@ -126,7 +126,7 @@ class AssetQuery
         }
 
         if (! empty($filters['site_id'])) {
-            $query->whereHas('currentPlace', fn ($q) => $q->where('site_id', $filters['site_id']));
+            $query->where('assets.site_id', $filters['site_id']);
         }
 
         if (! empty($filters['asset_type'])) {

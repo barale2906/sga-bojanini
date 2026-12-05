@@ -10,8 +10,8 @@ use App\Modules\Assets\Domain\Enums\AssetType;
 /**
  * Activo de la institución (equipo biomédico, de cómputo o bien general).
  *
- * La ubicación (`currentPlaceId`, `isOffPremises`) y el responsable solo
- * cambian mediante traslados; el estado `retired` solo mediante una baja.
+ * La ubicación (`currentPlaceId`, `isOffPremises`), la sede (`siteId`, la del
+ * último sitio ocupado) y el responsable solo cambian mediante traslados; el estado `retired` solo mediante una baja.
  */
 class Asset
 {
@@ -38,6 +38,7 @@ class Asset
         private ?string $notes = null,
         private ?string $retiredAt = null,
         private ?string $retirementReason = null,
+        private ?int $siteId = null,
     ) {}
 
     // ── Reglas de negocio ─────────────────────────────────────────────────
@@ -113,6 +114,11 @@ class Asset
     public function getStatus(): AssetStatus
     {
         return $this->status;
+    }
+
+    public function getSiteId(): ?int
+    {
+        return $this->siteId;
     }
 
     public function getCurrentPlaceId(): ?int

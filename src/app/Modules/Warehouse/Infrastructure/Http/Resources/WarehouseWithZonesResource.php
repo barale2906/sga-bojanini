@@ -15,6 +15,8 @@ class WarehouseWithZonesResource extends JsonResource
             'id'          => $this->id,
             'name'        => $this->name,
             'code'        => $this->code,
+            'site_id'     => $this->site_id,
+            'site'        => $this->site ? ['id' => $this->site->id, 'name' => $this->site->name] : null,
             'address'     => $this->address,
             'description' => $this->description,
             'is_active'   => $this->is_active,

@@ -48,7 +48,7 @@ class AssetInventoryExport implements FromCollection, ShouldAutoSize, WithHeadin
             $asset->category?->name,
             $asset->category?->asset_type->label(),
             $asset->status->label(),
-            $asset->currentPlace?->site?->name,
+            $asset->site?->name,
             $asset->currentPlace?->name,
             $asset->is_off_premises ? ($asset->off_premises_location ?? 'Sí') : 'No',
             $asset->responsible?->name,

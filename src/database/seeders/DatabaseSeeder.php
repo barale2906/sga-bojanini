@@ -12,6 +12,7 @@ class DatabaseSeeder extends Seeder
             RolesAndPermissionsSeeder::class,
             CatalogSeeder::class,
             CostCenterSeeder::class,
+            SiteSeeder::class,
             WarehouseSeeder::class,
             PurchasingSeeder::class,
             AssetSeeder::class,

@@ -10,6 +10,7 @@ use App\Modules\Assets\Domain\Enums\MaintenanceStatus;
 use App\Modules\Audit\Infrastructure\Traits\Auditable;
 use App\Modules\Auth\Infrastructure\Persistence\Models\UserModel;
 use App\Modules\Catalog\Infrastructure\Persistence\Models\SupplierModel;
+use App\Modules\Site\Infrastructure\Persistence\Models\SiteModel;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -24,7 +25,7 @@ class AssetModel extends Model
     protected $table = 'assets';
 
     protected $fillable = [
-        'code', 'name', 'description', 'category_id', 'current_place_id', 'is_off_premises',
+        'code', 'name', 'description', 'category_id', 'site_id', 'current_place_id', 'is_off_premises',
         'off_premises_location', 'responsible_id', 'brand', 'model', 'serial', 'acquisition_date',
         'acquisition_value', 'supplier_id', 'invoice_number', 'warranty_until', 'status',
         'retired_at', 'retirement_reason', 'notes', 'created_by',
@@ -45,6 +46,12 @@ class AssetModel extends Model
     public function category(): BelongsTo
     {
         return $this->belongsTo(AssetCategoryModel::class, 'category_id')->withTrashed();
+    }
+
+    /** Sede a la que pertenece el activo, esté o no dentro de las instalaciones. */
+    public function site(): BelongsTo
+    {
+        return $this->belongsTo(SiteModel::class, 'site_id')->withTrashed();
     }
 
     public function currentPlace(): BelongsTo

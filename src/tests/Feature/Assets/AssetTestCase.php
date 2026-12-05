@@ -4,11 +4,11 @@ namespace Tests\Feature\Assets;
 
 use App\Modules\Assets\Infrastructure\Persistence\Models\AssetCategoryModel;
 use App\Modules\Assets\Infrastructure\Persistence\Models\AssetPlaceModel;
-use App\Modules\Assets\Infrastructure\Persistence\Models\AssetSiteModel;
 use App\Modules\Auth\Application\DTOs\SaveSignatureData;
 use App\Modules\Auth\Application\UseCases\SaveMySignatureUseCase;
 use App\Modules\Auth\Domain\ValueObjects\IdentityDocumentType;
 use App\Modules\Auth\Infrastructure\Persistence\Models\UserModel;
+use App\Modules\Site\Infrastructure\Persistence\Models\SiteModel;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\RateLimiter;
@@ -65,7 +65,7 @@ abstract class AssetTestCase extends TestCase
 
     protected function place(string $site = 'Clínica', string $place = 'Consultorio 1'): AssetPlaceModel
     {
-        $siteModel = AssetSiteModel::firstOrCreate(['name' => $site], ['is_active' => true]);
+        $siteModel = SiteModel::firstOrCreate(['name' => $site], ['is_active' => true]);
 
         return AssetPlaceModel::firstOrCreate(['site_id' => $siteModel->id, 'name' => $place], ['is_active' => true]);
     }

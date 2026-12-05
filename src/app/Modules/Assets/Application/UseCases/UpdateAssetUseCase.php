@@ -62,6 +62,7 @@ class UpdateAssetUseCase
                 invoiceNumber:       $data->invoiceNumber,
                 warrantyUntil:       $data->warrantyUntil,
                 notes:               $data->notes,
+                siteId:              $current->getSiteId(),
             ));
 
             $this->movements->record($updated->getId(), AssetMovementType::Update, $userId, 'Actualización de datos generales.');

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Modules\Warehouse\Application\UseCases;
 
+use App\Modules\Site\Application\Services\SiteAssignment;
 use App\Modules\Warehouse\Application\DTOs\UpsertLocationData;
 use App\Modules\Warehouse\Application\DTOs\UpsertZoneData;
 use App\Modules\Warehouse\Application\DTOs\WarehouseStructureData;
@@ -17,6 +18,7 @@ use App\Modules\Warehouse\Domain\Repositories\ZoneRepositoryInterface;
 class UpdateWarehouseWithStructureUseCase
 {
     public function __construct(
+        private readonly SiteAssignment $siteAssignment,
         private readonly WarehouseRepositoryInterface $warehouseRepository,
         private readonly ZoneRepositoryInterface $zoneRepository,
         private readonly LocationRepositoryInterface $locationRepository,
@@ -41,6 +43,7 @@ class UpdateWarehouseWithStructureUseCase
             address: $data->address,
             description: $data->description,
             isActive: $data->isActive ?? $existing->isActive(),
+            siteId: $this->siteAssignment->resolve($data->siteId, $existing->getSiteId()),
         ));
 
         foreach ($data->zones as $zoneData) {

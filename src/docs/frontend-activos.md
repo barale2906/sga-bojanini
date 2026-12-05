@@ -90,11 +90,12 @@ Todo lo necesario para filtros y formularios en una sola llamada:
 Cambiar una categoría a `general` responde 409 si sus activos ya tienen hoja de vida o planes.
 
 ### Sedes y sitios
+Las **sedes** son comunes a almacenes y activos y se administran en `/sites`: ver [frontend-sedes.md](frontend-sedes.md).
+Las rutas `/assets/sites` se mantienen solo para clientes anteriores.
+
 | Método | Ruta | Body |
 |---|---|---|
-| GET | `/assets/sites?is_active=1` | Sedes con `places[]` (incluye `assets_count`) |
-| POST / PUT | `/assets/sites` · `/assets/sites/{id}` | `{ name, address?, is_active? }` |
-| DELETE | `/assets/sites/{id}` | 409 si tiene sitios |
+| GET | `/sites?is_active=1` | Sedes con `places[]` (incluye `assets_count`) |
 | POST / PUT | `/assets/places` · `/assets/places/{id}` | `{ site_id, name, is_active? }` |
 | DELETE | `/assets/places/{id}` | 409 si tiene activos o historial (desactivar en su lugar) |
 
@@ -111,6 +112,7 @@ Filtros: `search` (código, nombre, serial, marca, modelo), `category_id`, `asse
   "category": { "id": 1, "code": "BIO", "name": "Equipo biomédico" },
   "asset_type": "biomedical", "asset_type_label": "Equipo biomédico", "requires_maintenance": true,
   "status": "operational", "status_label": "Operativo",
+  "site_id": 1, "site": { "id": 1, "name": "Clínica Bojanini" },
   "location": { "is_off_premises": false, "off_premises_location": null, "place_id": 3, "place_name": "Consultorio 1", "site_id": 1, "site_name": "Clínica" },
   "responsible": { "id": 5, "name": "Ana Gómez" },
   "brand": "Mindray", "model": "iMEC 10", "serial": "SN-458722",
