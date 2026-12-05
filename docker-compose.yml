@@ -40,6 +40,10 @@ services:
       context: .
       dockerfile: docker/php/Dockerfile
     command: php artisan queue:work --tries=3 --timeout=90 --sleep=3
+    environment:
+      # La cola corre con otro usuario que PHP-FPM: compartir las vistas compiladas
+      # impide a la web actualizarlas (500 al generar PDF).
+      VIEW_COMPILED_PATH: /tmp/sga-views-queue
     volumes:
       - ./src:/var/www
     working_dir: /var/www
