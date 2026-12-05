@@ -43,6 +43,10 @@ class GenerateReportExportJob implements ShouldQueue
         $export->update(['status' => ReportExportStatus::Processing->value]);
 
         try {
+            if ($export->format === 'pdf') {
+                $this->raiseMemoryLimit();
+            }
+
             $file = $exportService->generate($export->type, $export->filters ?? [], $export->format);
 
             $disk = (string) config('sga.reports.disk', 'local');
@@ -91,5 +95,20 @@ class GenerateReportExportJob implements ShouldQueue
         ]);
 
         $export->user?->notify(new ReportFailedNotification($export));
+    }
+
+    /**
+     * Amplía la memoria para dibujar un PDF; nunca reduce un límite mayor.
+     * Solo se hace en la cola: en un proceso web, PHP deja retenida esa
+     * memoria y las peticiones siguientes se quedan sin margen.
+     */
+    private function raiseMemoryLimit(): void
+    {
+        $required = (string) config('sga.reports.pdf_memory_limit', '512M');
+        $current = (string) ini_get('memory_limit');
+
+        if ($current !== '-1' && ini_parse_quantity($current) < ini_parse_quantity($required)) {
+            ini_set('memory_limit', $required);
+        }
     }
 }

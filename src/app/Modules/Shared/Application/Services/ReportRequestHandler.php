@@ -29,10 +29,17 @@ class ReportRequestHandler
     public function handle(Authenticatable $user, string $reportType, array $filters): Response
     {
         $format = $filters['format'] ?? 'pdf';
-        $threshold = (int) config('sga.reports.async_row_threshold', 1000);
         $estimatedRows = $this->dataCollector->estimateCount($reportType, $filters);
+        $pdfMaxRows = (int) config('sga.reports.pdf_max_rows', 1200);
 
-        if ($estimatedRows > $threshold) {
+        if ($this->exceedsPdfLimit($reportType, $format, $estimatedRows, $pdfMaxRows)) {
+            return $this->error(
+                "El informe tiene {$estimatedRows} filas y en PDF el máximo es {$pdfMaxRows}. Acote las fechas o los filtros, o genérelo en Excel.",
+                422,
+            );
+        }
+
+        if ($estimatedRows > $this->asyncThreshold($reportType, $format)) {
             $export = $this->exportService->queue($user, $reportType, $format, $filters);
 
             return $this->success([
@@ -45,5 +52,26 @@ class ReportRequestHandler
         $file = $this->exportService->generate($reportType, $filters, $format);
 
         return $file->toDownloadResponse();
+    }
+
+    private function exceedsPdfLimit(string $reportType, string $format, int $rows, int $maxRows): bool
+    {
+        return $this->isTabularPdf($reportType, $format) && $rows > $maxRows;
+    }
+
+    /** Filas a partir de las cuales el reporte se genera en la cola. */
+    private function asyncThreshold(string $reportType, string $format): int
+    {
+        $threshold = (int) config('sga.reports.async_row_threshold', 1000);
+
+        return $this->isTabularPdf($reportType, $format)
+            ? min($threshold, (int) config('sga.reports.pdf_async_row_threshold', 300))
+            : $threshold;
+    }
+
+    /** El PDF de condiciones resume las lecturas en un gráfico: no crece por fila. */
+    private function isTabularPdf(string $reportType, string $format): bool
+    {
+        return $format === 'pdf' && $reportType !== 'conditions';
     }
 }
