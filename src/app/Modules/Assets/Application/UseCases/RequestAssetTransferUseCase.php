@@ -18,6 +18,7 @@ use App\Modules\Assets\Infrastructure\Persistence\Models\AssetModel;
 use App\Modules\Assets\Infrastructure\Persistence\Models\AssetSignatureModel;
 use App\Modules\Assets\Infrastructure\Persistence\Models\AssetTransferModel;
 use App\Modules\Auth\Application\DTOs\SignerInput;
+use App\Modules\Site\Domain\Repositories\SiteRepositoryInterface;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -34,6 +35,7 @@ class RequestAssetTransferUseCase
     public function __construct(
         private readonly AssetRepositoryInterface $assets,
         private readonly AssetPlaceRepositoryInterface $places,
+        private readonly SiteRepositoryInterface $sites,
         private readonly AssetTransferPolicy $policy,
         private readonly AssetTransferApplier $applier,
         private readonly AssetSignatureRecorder $signatures,
@@ -112,6 +114,10 @@ class RequestAssetTransferUseCase
 
         if ($place === null || ! $place->isActive()) {
             throw new \DomainException('El sitio destino no existe o está inactivo.');
+        }
+
+        if ($this->sites->findById($place->getSiteId())?->isActive() !== true) {
+            throw new \DomainException('La sede del sitio destino está inactiva.');
         }
 
         return $place;

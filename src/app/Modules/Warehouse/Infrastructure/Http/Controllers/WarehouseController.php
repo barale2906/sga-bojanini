@@ -44,6 +44,7 @@ class WarehouseController extends Controller
             'search'    => $request->query('search'),
             'is_active' => $request->has('is_active') ? $request->boolean('is_active') : null,
             'ids'       => $this->allowedWarehouseIds($request->user()),
+            'site_id'   => $request->query('site_id'),
         ]);
 
         return $this->success(
@@ -63,6 +64,7 @@ class WarehouseController extends Controller
             $data = new WarehouseData(
                 name: $name,
                 code: $code,
+                siteId: $this->siteId($request),
                 address: $request->validated('address'),
                 description: $request->validated('description'),
             );
@@ -73,6 +75,7 @@ class WarehouseController extends Controller
         $data = new WarehouseStructureData(
             name: $name,
             code: $code,
+            siteId: $this->siteId($request),
             address: $request->validated('address'),
             description: $request->validated('description'),
             zones: $this->buildZones($zonesInput),
@@ -80,7 +83,7 @@ class WarehouseController extends Controller
 
         $warehouse = $structureUseCase->execute($data, (int) $request->user()->id);
 
-        $model = WarehouseModel::with('zones.locations')->findOrFail($warehouse->getId());
+        $model = WarehouseModel::with(['site', 'zones.locations'])->findOrFail($warehouse->getId());
 
         return $this->created(new WarehouseWithZonesResource($model), 'Almacén creado exitosamente');
     }
@@ -121,6 +124,7 @@ class WarehouseController extends Controller
             $data = new WarehouseData(
                 name: $name,
                 code: $code,
+                siteId: $this->siteId($request),
                 address: $request->validated('address'),
                 description: $request->validated('description'),
                 isActive: $isActive,
@@ -132,6 +136,7 @@ class WarehouseController extends Controller
         $data = new WarehouseStructureData(
             name: $name,
             code: $code,
+            siteId: $this->siteId($request),
             address: $request->validated('address'),
             description: $request->validated('description'),
             zones: $this->buildZones($zonesInput),
@@ -140,7 +145,7 @@ class WarehouseController extends Controller
 
         $structureUseCase->execute($warehouse, $data);
 
-        $model = WarehouseModel::with('zones.locations')->findOrFail($warehouse);
+        $model = WarehouseModel::with(['site', 'zones.locations'])->findOrFail($warehouse);
 
         return $this->success(new WarehouseWithZonesResource($model), 'Almacén actualizado exitosamente');
     }
@@ -184,6 +189,12 @@ class WarehouseController extends Controller
             LocationResource::collection($locations),
             'Ubicaciones del almacén'
         );
+    }
+
+    /** Sede enviada por el cliente; `null` si no la indica. */
+    private function siteId(Request $request): ?int
+    {
+        return $request->filled('site_id') ? (int) $request->input('site_id') : null;
     }
 
     /** @return UpsertZoneData[] */

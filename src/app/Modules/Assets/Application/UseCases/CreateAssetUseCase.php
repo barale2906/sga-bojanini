@@ -8,6 +8,7 @@ use App\Modules\Assets\Application\DTOs\AssetData;
 use App\Modules\Assets\Application\Services\AssetCustodyService;
 use App\Modules\Assets\Application\Services\AssetMovementRecorder;
 use App\Modules\Assets\Domain\Entities\Asset;
+use App\Modules\Assets\Domain\Entities\AssetPlace;
 use App\Modules\Assets\Domain\Enums\AssetMovementType;
 use App\Modules\Assets\Domain\Enums\AssetStatus;
 use App\Modules\Assets\Domain\Enums\AssetType;
@@ -16,6 +17,7 @@ use App\Modules\Assets\Domain\Repositories\AssetPlaceRepositoryInterface;
 use App\Modules\Assets\Domain\Repositories\AssetRepositoryInterface;
 use App\Modules\Assets\Infrastructure\Persistence\Models\AssetCommentModel;
 use App\Modules\Shared\Domain\Services\SequentialCodeGenerator;
+use App\Modules\Site\Domain\Repositories\SiteRepositoryInterface;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Facades\DB;
 
@@ -33,6 +35,7 @@ class CreateAssetUseCase
         private readonly AssetRepositoryInterface $assets,
         private readonly AssetCategoryRepositoryInterface $categories,
         private readonly AssetPlaceRepositoryInterface $places,
+        private readonly SiteRepositoryInterface $sites,
         private readonly SequentialCodeGenerator $codeGenerator,
         private readonly AssetCustodyService $custody,
         private readonly AssetMovementRecorder $movements,
@@ -52,6 +55,10 @@ class CreateAssetUseCase
             throw new \DomainException('El sitio de ubicación no existe o está inactivo.');
         }
 
+        if ($this->sites->findById($place->getSiteId())?->isActive() !== true) {
+            throw new \DomainException('La sede del sitio está inactiva.');
+        }
+
         $status = AssetStatus::from($data->status ?? AssetStatus::Operational->value);
 
         if ($status === AssetStatus::Retired) {
@@ -60,7 +67,7 @@ class CreateAssetUseCase
 
         for ($attempt = 1; ; $attempt++) {
             try {
-                return DB::transaction(fn () => $this->persist($data, $category->getAssetType(), $status, $place->getId(), $userId, $origin));
+                return DB::transaction(fn () => $this->persist($data, $category->getAssetType(), $status, $place, $userId, $origin));
             } catch (UniqueConstraintViolationException $e) {
                 if ($attempt >= self::CODE_ATTEMPTS) {
                     throw $e;
@@ -73,7 +80,7 @@ class CreateAssetUseCase
         AssetData $data,
         AssetType $assetType,
         AssetStatus $status,
-        int $placeId,
+        AssetPlace $place,
         int $userId,
         AssetMovementType $origin,
     ): Asset {
@@ -84,7 +91,8 @@ class CreateAssetUseCase
             categoryId:       $data->categoryId,
             assetType:        $assetType,
             status:           $status,
-            currentPlaceId:   $placeId,
+            currentPlaceId:   $place->getId(),
+            siteId:           $place->getSiteId(),
             responsibleId:    $data->responsibleId,
             description:      $data->description,
             brand:            $data->brand,
@@ -98,7 +106,7 @@ class CreateAssetUseCase
             notes:            $data->notes,
         ), $userId);
 
-        $this->custody->initialize($asset->getId(), $placeId, $userId);
+        $this->custody->initialize($asset->getId(), $place->getId(), $userId);
 
         if ($data->initialComment !== null && trim($data->initialComment) !== '') {
             AssetCommentModel::create([

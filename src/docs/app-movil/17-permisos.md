@@ -35,6 +35,7 @@ Permisos adicionales que la app puede ver en `permissions` y que gobiernan boton
 | `reglas_alerta` | `crear`, `editar`, `eliminar`, `ver` |
 | `reportes` | `ver` |
 | `roles` | `crear`, `editar`, `eliminar`, `ver` |
+| `sedes` | `crear`, `editar`, `eliminar`, `ver` |
 | `sensores` | `asignar`, `crear`, `editar`, `eliminar`, `ver` |
 | `servicios_medicos` | `crear`, `editar`, `eliminar`, `importar`, `ver` |
 | `stock` | `ver` |

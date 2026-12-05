@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Modules\Warehouse\Application\UseCases;
 
+use App\Modules\Site\Application\Services\SiteAssignment;
 use App\Modules\Warehouse\Application\DTOs\WarehouseData;
 use App\Modules\Warehouse\Domain\Entities\Warehouse;
 use App\Modules\Warehouse\Domain\Repositories\UserWarehouseRepositoryInterface;
@@ -12,6 +13,7 @@ use App\Modules\Warehouse\Domain\Repositories\WarehouseRepositoryInterface;
 class CreateWarehouseUseCase
 {
     public function __construct(
+        private readonly SiteAssignment $siteAssignment,
         private readonly WarehouseRepositoryInterface $repository,
         private readonly UserWarehouseRepositoryInterface $userWarehouseRepository,
     ) {}
@@ -28,6 +30,7 @@ class CreateWarehouseUseCase
             code: $data->code,
             address: $data->address,
             description: $data->description,
+            siteId: $this->siteAssignment->resolve($data->siteId),
         );
 
         $saved = $this->repository->save($warehouse);

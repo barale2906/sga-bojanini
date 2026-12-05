@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Database\Seeders;
 
+use App\Modules\Site\Infrastructure\Persistence\Models\SiteModel;
 use App\Modules\Warehouse\Infrastructure\Persistence\Models\WarehouseModel;
 use App\Modules\Warehouse\Infrastructure\Persistence\Models\ZoneModel;
 use Illuminate\Database\Seeder;
@@ -36,11 +37,15 @@ class WarehouseSeeder extends Seeder
 
     public function run(): void
     {
+        // Sede de la clínica (la crea SiteSeeder, que se ejecuta antes).
+        $siteId = SiteModel::where('address', SiteSeeder::CLINIC_ADDRESS)->value('id');
+
         foreach (self::WAREHOUSES as [$name, $code, $prefix]) {
             $warehouse = WarehouseModel::firstOrCreate(
                 ['code' => $code],
                 [
                     'name'      => $name,
+                    'site_id'   => $siteId,
                     'is_active' => true,
                 ]
             );

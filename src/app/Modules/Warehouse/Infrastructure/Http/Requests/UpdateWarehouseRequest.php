@@ -20,6 +20,7 @@ class UpdateWarehouseRequest extends FormRequest
         return [
             'name'        => ['required', 'string', 'max:255'],
             'code'        => ['nullable', 'string', 'max:50', "unique:warehouses,code,{$id}"],
+            'site_id'     => ['nullable', 'integer'],
             'address'     => ['nullable', 'string'],
             'description' => ['nullable', 'string'],
             'is_active'   => ['sometimes', 'boolean'],
@@ -48,6 +49,7 @@ class UpdateWarehouseRequest extends FormRequest
     {
         return [
             'name.required'          => 'El nombre del almacén es obligatorio.',
+            'site_id.integer'        => 'La sede seleccionada no es válida.',
             'code.unique'            => 'Ya existe un almacén con este código.',
             'zones.*.id.exists'      => 'La zona indicada no existe.',
             'zones.*.name.required'  => 'El nombre de cada zona es obligatorio.',

@@ -3,7 +3,7 @@
 namespace Tests\Feature\Assets;
 
 use App\Modules\Assets\Infrastructure\Persistence\Models\AssetPlaceModel;
-use App\Modules\Assets\Infrastructure\Persistence\Models\AssetSiteModel;
+use App\Modules\Site\Infrastructure\Persistence\Models\SiteModel;
 
 /** Categorías de activos y ubicaciones Sede → Sitio. */
 class AssetCatalogTest extends AssetTestCase
@@ -96,7 +96,7 @@ class AssetCatalogTest extends AssetTestCase
 
         $this->withHeaders($this->auth())->deleteJson("/api/v1/assets/places/{$place->id}")->assertOk();
         $this->assertSoftDeleted(AssetPlaceModel::class, ['id' => $place->id]);
-        $this->assertNotNull(AssetSiteModel::find($place->site_id));
+        $this->assertNotNull(SiteModel::find($place->site_id));
     }
 
     public function test_usuario_solo_con_ver_no_puede_crear_catalogos(): void

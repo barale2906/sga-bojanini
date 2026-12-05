@@ -7,14 +7,14 @@ namespace App\Modules\Assets\Application\UseCases;
 use App\Modules\Assets\Application\DTOs\AssetPlaceData;
 use App\Modules\Assets\Domain\Entities\AssetPlace;
 use App\Modules\Assets\Domain\Repositories\AssetPlaceRepositoryInterface;
-use App\Modules\Assets\Domain\Repositories\AssetSiteRepositoryInterface;
+use App\Modules\Site\Domain\Repositories\SiteRepositoryInterface;
 
 /** Crea (id null) o actualiza un sitio dentro de una sede. */
 class SaveAssetPlaceUseCase
 {
     public function __construct(
         private readonly AssetPlaceRepositoryInterface $repository,
-        private readonly AssetSiteRepositoryInterface $sites,
+        private readonly SiteRepositoryInterface $sites,
     ) {}
 
     public function execute(?int $id, AssetPlaceData $data): AssetPlace

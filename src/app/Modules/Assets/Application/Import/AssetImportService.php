@@ -7,12 +7,10 @@ namespace App\Modules\Assets\Application\Import;
 use App\Modules\Assets\Application\DTOs\AssetCategoryData;
 use App\Modules\Assets\Application\DTOs\AssetData;
 use App\Modules\Assets\Application\DTOs\AssetPlaceData;
-use App\Modules\Assets\Application\DTOs\AssetSiteData;
 use App\Modules\Assets\Application\DTOs\MaintenancePlanData;
 use App\Modules\Assets\Application\UseCases\CreateAssetUseCase;
 use App\Modules\Assets\Application\UseCases\SaveAssetCategoryUseCase;
 use App\Modules\Assets\Application\UseCases\SaveAssetPlaceUseCase;
-use App\Modules\Assets\Application\UseCases\SaveAssetSiteUseCase;
 use App\Modules\Assets\Application\UseCases\SaveMaintenancePlanUseCase;
 use App\Modules\Assets\Application\UseCases\UpsertTechnicalProfileUseCase;
 use App\Modules\Assets\Domain\Enums\AcquisitionMode;
@@ -27,12 +25,14 @@ use App\Modules\Assets\Domain\Enums\PowerSource;
 use App\Modules\Assets\Domain\Enums\RiskClass;
 use App\Modules\Assets\Domain\Repositories\AssetCategoryRepositoryInterface;
 use App\Modules\Assets\Domain\Repositories\AssetPlaceRepositoryInterface;
-use App\Modules\Assets\Domain\Repositories\AssetSiteRepositoryInterface;
 use App\Modules\Assets\Domain\Services\MaintenanceScheduleCalculator;
 use App\Modules\Assets\Infrastructure\Import\AssetsImport;
 use App\Modules\Assets\Infrastructure\Persistence\Models\AssetModel;
 use App\Modules\Auth\Infrastructure\Persistence\Models\UserModel;
 use App\Modules\Catalog\Infrastructure\Persistence\Models\SupplierModel;
+use App\Modules\Site\Application\DTOs\SiteData;
+use App\Modules\Site\Application\UseCases\SaveSiteUseCase;
+use App\Modules\Site\Domain\Repositories\SiteRepositoryInterface;
 use DateTimeImmutable;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Validator;
@@ -59,10 +59,10 @@ class AssetImportService
 
     public function __construct(
         private readonly AssetCategoryRepositoryInterface $categories,
-        private readonly AssetSiteRepositoryInterface $sites,
+        private readonly SiteRepositoryInterface $sites,
         private readonly AssetPlaceRepositoryInterface $places,
         private readonly SaveAssetCategoryUseCase $saveCategory,
-        private readonly SaveAssetSiteUseCase $saveSite,
+        private readonly SaveSiteUseCase $saveSite,
         private readonly SaveAssetPlaceUseCase $savePlace,
         private readonly CreateAssetUseCase $createAsset,
         private readonly SaveMaintenancePlanUseCase $savePlan,
@@ -355,7 +355,7 @@ class AssetImportService
 
         $siteKey = mb_strtolower($siteName);
         $siteId  = $this->siteIds[$siteKey]
-            ??= ($this->sites->findByName($siteName) ?? $this->saveSite->execute(null, new AssetSiteData($siteName)))->getId();
+            ??= ($this->sites->findByName($siteName) ?? $this->saveSite->execute(null, new SiteData($siteName)))->getId();
 
         $place = $this->places->findBySiteAndName($siteId, $placeName)
             ?? $this->savePlace->execute(null, new AssetPlaceData($siteId, $placeName));

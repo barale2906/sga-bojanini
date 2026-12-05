@@ -1,6 +1,6 @@
 # SGA Bojanini — Guía de integración para la App Móvil
 
-Documento para el desarrollador móvil. Describe cómo consumir la API REST del **Sistema de Gestión de Almacén (SGA) Bojanini**: autenticación, convenciones, flujos de negocio y la referencia de **todos los endpoints (342)** con permisos, payloads y reglas de validación.
+Documento para el desarrollador móvil. Describe cómo consumir la API REST del **Sistema de Gestión de Almacén (SGA) Bojanini**: autenticación, convenciones, flujos de negocio y la referencia de **todos los endpoints (347)** con permisos, payloads y reglas de validación.
 
 > Generado el 2026-11-24 a partir del código fuente del backend (rutas, FormRequests y Resources). Ante cualquier discrepancia, **el código del backend manda**.
 
@@ -10,7 +10,7 @@ Documento para el desarrollador móvil. Describe cómo consumir la API REST del 
 |---|---|
 | [01-convenciones.md](01-convenciones.md) | **Leer primero.** Auth, envoltorio de respuestas, errores, paginación, fechas, archivos, permisos y acceso a almacenes |
 | [02-auth.md](02-auth.md) | Login, sesión, menú, firma personal/PIN, usuarios y roles (25 endpoints) |
-| [03-warehouse.md](03-warehouse.md) | Almacenes, zonas, ubicaciones, capacidad (21) |
+| [03-warehouse.md](03-warehouse.md) | Almacenes, sedes, zonas, ubicaciones, capacidad (26) |
 | [04-catalog.md](04-catalog.md) | Productos genéricos/variantes, presentaciones, kits, proveedores, códigos de barras (68) |
 | [05-inventory.md](05-inventory.md) | Lotes, stock, movimientos y comprobantes con firma (27) |
 | [06-purchasing.md](06-purchasing.md) | Órdenes de compra, consolidadas, órdenes de gasto, pagos, flujos de aprobación (40) |

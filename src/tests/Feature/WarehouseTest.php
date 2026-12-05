@@ -19,6 +19,7 @@ class WarehouseTest extends TestCase
     {
         parent::setUp();
         $this->artisan('db:seed', ['--class' => 'Database\\Seeders\\RolesAndPermissionsSeeder']);
+        $this->artisan('db:seed', ['--class' => 'Database\\Seeders\\SiteSeeder']);
 
         $admin = UserModel::where('email', 'alexanderbarajas@gmail.com')->first();
         $this->token = $admin->createToken('test', $admin->getAllPermissions()->pluck('name')->toArray())->plainTextToken;

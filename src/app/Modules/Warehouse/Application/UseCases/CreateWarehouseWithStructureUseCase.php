@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Modules\Warehouse\Application\UseCases;
 
+use App\Modules\Site\Application\Services\SiteAssignment;
 use App\Modules\Warehouse\Application\DTOs\UpsertZoneData;
 use App\Modules\Warehouse\Application\DTOs\UpsertLocationData;
 use App\Modules\Warehouse\Application\DTOs\WarehouseStructureData;
@@ -18,6 +19,7 @@ use App\Modules\Warehouse\Domain\Repositories\ZoneRepositoryInterface;
 class CreateWarehouseWithStructureUseCase
 {
     public function __construct(
+        private readonly SiteAssignment $siteAssignment,
         private readonly WarehouseRepositoryInterface $warehouseRepository,
         private readonly ZoneRepositoryInterface $zoneRepository,
         private readonly LocationRepositoryInterface $locationRepository,
@@ -36,6 +38,7 @@ class CreateWarehouseWithStructureUseCase
             code: $data->code,
             address: $data->address,
             description: $data->description,
+            siteId: $this->siteAssignment->resolve($data->siteId),
         ));
 
         $this->userWarehouseRepository->assignWarehouseToUsersWithRole($warehouse->getId(), 'super_administrador');

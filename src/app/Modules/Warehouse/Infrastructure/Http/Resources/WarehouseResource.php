@@ -18,6 +18,8 @@ class WarehouseResource extends JsonResource
                 'id'          => $warehouse->getId(),
                 'name'        => $warehouse->getName(),
                 'code'        => $warehouse->getCode(),
+                'site_id'     => $warehouse->getSiteId(),
+                'site'        => $this->site($warehouse->getSiteId(), $warehouse->getSiteName()),
                 'address'     => $warehouse->getAddress(),
                 'description' => $warehouse->getDescription(),
                 'is_active'   => $warehouse->isActive(),
@@ -28,10 +30,18 @@ class WarehouseResource extends JsonResource
             'id'          => $warehouse->id,
             'name'        => $warehouse->name,
             'code'        => $warehouse->code,
+            'site_id'     => $warehouse->site_id,
+            'site'        => $this->site($warehouse->site_id, $warehouse->site?->name),
             'address'     => $warehouse->address,
             'description' => $warehouse->description,
             'is_active'   => $warehouse->is_active,
             'created_at'  => $warehouse->created_at?->toIso8601String(),
         ];
+    }
+
+    /** @return array{id: int, name: string|null}|null */
+    private function site(?int $id, ?string $name): ?array
+    {
+        return $id === null ? null : ['id' => $id, 'name' => $name];
     }
 }

@@ -2,15 +2,15 @@
 
 declare(strict_types=1);
 
-namespace App\Modules\Assets\Domain\Entities;
+namespace App\Modules\Site\Domain\Entities;
 
-/** Sede o edificio donde se ubican los activos (ej. Clínica, Edificio 2). */
-class AssetSite
+/** Sede o edificio de la institución; agrupa almacenes y activos. */
+class Site
 {
     public function __construct(
         private ?int $id,
         private string $name,
-        private ?string $address,
+        private ?string $address = null,
         private bool $isActive = true,
     ) {}
 

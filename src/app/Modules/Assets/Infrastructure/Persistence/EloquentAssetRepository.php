@@ -40,6 +40,7 @@ class EloquentAssetRepository implements AssetRepositoryInterface
             ...$this->detailAttributes($asset),
             'code'                  => $asset->getCode(),
             'status'                => $asset->getStatus(),
+            'site_id'               => $asset->getSiteId(),
             'current_place_id'      => $asset->getCurrentPlaceId(),
             'is_off_premises'       => $asset->isOffPremises(),
             'off_premises_location' => $asset->getOffPremisesLocation(),
@@ -129,6 +130,7 @@ class EloquentAssetRepository implements AssetRepositoryInterface
             notes:               $model->notes,
             retiredAt:           $model->retired_at?->toDateString(),
             retirementReason:    $model->retirement_reason,
+            siteId:              $model->site_id,
         );
     }
 }

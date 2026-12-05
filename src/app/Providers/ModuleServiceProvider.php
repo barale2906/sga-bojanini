@@ -7,11 +7,9 @@ namespace App\Providers;
 use App\Modules\Assets\Domain\Repositories\AssetCategoryRepositoryInterface;
 use App\Modules\Assets\Domain\Repositories\AssetPlaceRepositoryInterface;
 use App\Modules\Assets\Domain\Repositories\AssetRepositoryInterface;
-use App\Modules\Assets\Domain\Repositories\AssetSiteRepositoryInterface;
 use App\Modules\Assets\Infrastructure\Persistence\EloquentAssetCategoryRepository;
 use App\Modules\Assets\Infrastructure\Persistence\EloquentAssetPlaceRepository;
 use App\Modules\Assets\Infrastructure\Persistence\EloquentAssetRepository;
-use App\Modules\Assets\Infrastructure\Persistence\EloquentAssetSiteRepository;
 use App\Modules\Audit\Domain\Repositories\AuditLogRepositoryInterface;
 use App\Modules\Audit\Infrastructure\Persistence\EloquentAuditLogRepository;
 use App\Modules\Auth\Domain\Repositories\UserRepositoryInterface;
@@ -72,6 +70,8 @@ use App\Modules\Monitoring\Infrastructure\Persistence\EloquentAlertRuleRepositor
 use App\Modules\Monitoring\Infrastructure\Persistence\EloquentSensorReadingRepository;
 use App\Modules\Monitoring\Infrastructure\Persistence\EloquentSensorRepository;
 use App\Modules\Monitoring\Infrastructure\Persistence\EloquentUserSensorRepository;
+use App\Modules\Site\Domain\Repositories\SiteRepositoryInterface;
+use App\Modules\Site\Infrastructure\Persistence\EloquentSiteRepository;
 use App\Modules\Warehouse\Domain\Repositories\CapacityRepositoryInterface;
 use App\Modules\Warehouse\Domain\Repositories\LocationRepositoryInterface;
 use App\Modules\Warehouse\Domain\Repositories\UserWarehouseRepositoryInterface;
@@ -100,6 +100,9 @@ class ModuleServiceProvider extends ServiceProvider
         // Auth (Fase 1)
         UserRepositoryInterface::class => EloquentUserRepository::class,
         UserSignatureRepositoryInterface::class => EloquentUserSignatureRepository::class,
+
+        // Sedes (agrupan almacenes y activos)
+        SiteRepositoryInterface::class => EloquentSiteRepository::class,
 
         // Warehouse (Fase 2)
         WarehouseRepositoryInterface::class => EloquentWarehouseRepository::class,
@@ -153,7 +156,6 @@ class ModuleServiceProvider extends ServiceProvider
 
         // Assets (Fase 12)
         AssetCategoryRepositoryInterface::class => EloquentAssetCategoryRepository::class,
-        AssetSiteRepositoryInterface::class => EloquentAssetSiteRepository::class,
         AssetPlaceRepositoryInterface::class => EloquentAssetPlaceRepository::class,
         AssetRepositoryInterface::class => EloquentAssetRepository::class,
     ];

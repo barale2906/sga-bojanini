@@ -2,13 +2,13 @@
 
 declare(strict_types=1);
 
-namespace App\Modules\Assets\Application\DTOs;
+namespace App\Modules\Site\Application\DTOs;
 
-readonly class AssetSiteData
+readonly class SiteData
 {
     public function __construct(
         public string $name,
         public ?string $address = null,
-        public bool $isActive = true,
+        public ?bool $isActive = null,
     ) {}
 }

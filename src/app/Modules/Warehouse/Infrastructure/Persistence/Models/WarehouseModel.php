@@ -6,7 +6,9 @@ namespace App\Modules\Warehouse\Infrastructure\Persistence\Models;
 
 use App\Modules\Audit\Infrastructure\Traits\Auditable;
 use App\Modules\Auth\Infrastructure\Persistence\Models\UserModel;
+use App\Modules\Site\Infrastructure\Persistence\Models\SiteModel;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
@@ -20,6 +22,7 @@ class WarehouseModel extends Model
     protected $fillable = [
         'name',
         'code',
+        'site_id',
         'address',
         'description',
         'is_active',
@@ -30,6 +33,12 @@ class WarehouseModel extends Model
         return [
             'is_active' => 'boolean',
         ];
+    }
+
+    /** Sede donde está el almacén. */
+    public function site(): BelongsTo
+    {
+        return $this->belongsTo(SiteModel::class, 'site_id')->withTrashed();
     }
 
     public function zones(): HasMany

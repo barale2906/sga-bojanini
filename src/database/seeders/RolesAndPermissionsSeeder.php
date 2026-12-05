@@ -30,6 +30,8 @@ class RolesAndPermissionsSeeder extends Seeder
             'usuarios.ver', 'usuarios.crear', 'usuarios.editar', 'usuarios.eliminar',
             // Roles
             'roles.ver', 'roles.crear', 'roles.editar', 'roles.eliminar',
+            // Sedes (agrupan almacenes y activos)
+            ...SiteSeeder::PERMISSIONS,
             // Almacenes
             'almacenes.ver', 'almacenes.crear', 'almacenes.editar', 'almacenes.eliminar', 'almacenes.asignar',
             // Zonas
@@ -116,6 +118,7 @@ class RolesAndPermissionsSeeder extends Seeder
         $admin->givePermissionTo([
             'usuarios.ver', 'usuarios.crear', 'usuarios.editar', 'usuarios.eliminar',
             'roles.ver', 'roles.crear', 'roles.editar', 'roles.eliminar',
+            ...SiteSeeder::PERMISSIONS,
             'almacenes.ver', 'almacenes.crear', 'almacenes.editar', 'almacenes.eliminar', 'almacenes.asignar',
             'zonas.ver', 'zonas.crear', 'zonas.editar', 'zonas.eliminar',
             'ubicaciones.ver', 'ubicaciones.crear', 'ubicaciones.editar', 'ubicaciones.eliminar',
@@ -155,6 +158,7 @@ class RolesAndPermissionsSeeder extends Seeder
         // 3. Operador de Almacén — Gestiona inventario día a día
         $warehouseOperator = Role::firstOrCreate(['name' => 'operador_almacen', 'guard_name' => 'web']);
         $warehouseOperator->givePermissionTo([
+            'sedes.ver',
             'almacenes.ver',
             'zonas.ver',
             'ubicaciones.ver',
@@ -193,6 +197,7 @@ class RolesAndPermissionsSeeder extends Seeder
         // 5. Auditor — Solo lectura y exportación
         $auditor = Role::firstOrCreate(['name' => 'auditor', 'guard_name' => 'web']);
         $auditor->givePermissionTo([
+            'sedes.ver',
             'almacenes.ver', 'zonas.ver', 'ubicaciones.ver',
             'generic-products.ver', 'product-variants.ver', 'proveedores.ver',
             'lotes.ver', 'stock.ver',
@@ -208,6 +213,7 @@ class RolesAndPermissionsSeeder extends Seeder
         // 6. Jefe de Almacén — Operador + aprobaciones + ajustes
         $warehouseManager = Role::firstOrCreate(['name' => 'jefe_almacen', 'guard_name' => 'web']);
         $warehouseManager->givePermissionTo([
+            'sedes.ver', 'sedes.crear', 'sedes.editar',
             'almacenes.ver', 'almacenes.crear', 'almacenes.editar',
             'zonas.ver', 'zonas.crear', 'zonas.editar',
             'ubicaciones.ver', 'ubicaciones.crear', 'ubicaciones.editar',

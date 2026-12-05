@@ -22,7 +22,7 @@ class AssetPdfRenderer
     public function lifeSheet(AssetModel $asset): Response
     {
         $asset->load([
-            'category', 'currentPlace.site', 'responsible', 'supplier', 'technicalProfile',
+            'category', 'site', 'currentPlace.site', 'responsible', 'supplier', 'technicalProfile',
             'maintenancePlans' => fn ($q) => $q->where('is_active', true)->with(['openOrder', 'technician', 'supplier']),
             'maintenances'     => fn ($q) => $q->where('status', MaintenanceStatus::Completed->value)
                 ->with(['technician', 'supplier', 'registeredBy'])->orderByDesc('performed_at'),

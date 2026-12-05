@@ -4,6 +4,8 @@
 
 Endpoints en este módulo: **53**
 
+> Las sedes son comunes a almacenes y activos: use `/sites` ([03-warehouse](03-warehouse.md#sedes)). Las rutas `/assets/sites` se mantienen para versiones anteriores de la app. Cada activo informa `site_id` y `site {id, name}` (la sede a la que pertenece, también fuera de las instalaciones).
+
 ## `GET /api/v1/assets/categories`
 
 Listar categorías.
@@ -18,7 +20,7 @@ Listar categorías.
 
 ## `GET /api/v1/assets/sites`
 
-Listar sedes con sus sitios (y número de activos por sitio).
+**Obsoleto:** use `GET /api/v1/sites`. Listar sedes con sus sitios (y número de activos por sitio).
 
 **Permiso requerido:** `activos.ver`
 
@@ -50,6 +52,8 @@ Crear categoría.
 
 ## `POST /api/v1/assets/sites`
 
+**Obsoleto:** use `POST /api/v1/sites`.
+
 **Permiso requerido:** `activos_catalogos.crear`
 
 **Body** (`application/json`):
@@ -72,7 +76,7 @@ Crear categoría.
 
 | Campo | Requerido | Reglas |
 |---|---|---|
-| `site_id` | sí | `integer`, `exists:asset_sites,id` |
+| `site_id` | sí | `integer`, `exists:sites,id` |
 | `name` | sí | `string`, `max:120` |
 | `is_active` | no | `boolean` |
 
@@ -104,6 +108,8 @@ Actualizar categoría.
 
 ## `PUT /api/v1/assets/sites/{id}`
 
+**Obsoleto:** use `PUT /api/v1/sites/{id}`.
+
 **Permiso requerido:** `activos_catalogos.editar`
 
 **Parámetros de ruta:** `id`
@@ -130,7 +136,7 @@ Actualizar categoría.
 
 | Campo | Requerido | Reglas |
 |---|---|---|
-| `site_id` | sí | `integer`, `exists:asset_sites,id` |
+| `site_id` | sí | `integer`, `exists:sites,id` |
 | `name` | sí | `string`, `max:120` |
 | `is_active` | no | `boolean` |
 
@@ -149,6 +155,8 @@ Eliminar categoría (solo si no tiene activos).
 ---
 
 ## `DELETE /api/v1/assets/sites/{id}`
+
+**Obsoleto:** use `DELETE /api/v1/sites/{id}`.
 
 **Permiso requerido:** `activos_catalogos.eliminar`
 
@@ -585,7 +593,7 @@ Listar activos (paginado).
 
 Acepta `page` y `per_page` (ver convenciones).
 
-**Campos de respuesta (`AssetResource`):** `id`, `code`, `name`, `description`, `category`, `asset_type`, `asset_type_label`, `requires_maintenance`, `status`, `status_label`, `location`, `responsible`, `brand`, `model`, `serial`, `acquisition_date`, `acquisition_value`, `supplier`, `supplier_id`, `invoice_number`, `warranty_until`, `retired_at`, `retirement_reason`, `notes`, `next_maintenance`, `pending_transfer`, `technical_profile`, `counts`, `created_by`, `created_at`, `updated_at`
+**Campos de respuesta (`AssetResource`):** `id`, `code`, `name`, `description`, `site_id`, `site`, `category`, `asset_type`, `asset_type_label`, `requires_maintenance`, `status`, `status_label`, `location`, `responsible`, `brand`, `model`, `serial`, `acquisition_date`, `acquisition_value`, `supplier`, `supplier_id`, `invoice_number`, `warranty_until`, `retired_at`, `retirement_reason`, `notes`, `next_maintenance`, `pending_transfer`, `technical_profile`, `counts`, `created_by`, `created_at`, `updated_at`
 
 ---
 

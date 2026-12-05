@@ -29,6 +29,10 @@ class AssetResource extends JsonResource
             'requires_maintenance'  => $type?->requiresMaintenance(),
             'status'                => $this->status->value,
             'status_label'          => $this->status->label(),
+            'site_id'               => $this->site_id,
+            'site'                  => $this->relationLoaded('site') && $this->site
+                ? ['id' => $this->site->id, 'name' => $this->site->name]
+                : null,
             'location'              => [
                 'is_off_premises'       => (bool) $this->is_off_premises,
                 'off_premises_location' => $this->off_premises_location,

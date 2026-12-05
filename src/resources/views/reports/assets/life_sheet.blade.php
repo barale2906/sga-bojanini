@@ -35,6 +35,7 @@
         <td class="label">Serial</td><td>{{ $asset->serial ?? '—' }}</td>
         <td class="label">Responsable</td><td>{{ $asset->responsible?->name ?? '—' }}</td>
     </tr>
+    <tr><td class="label">Sede</td><td colspan="3">{{ $asset->site?->name ?? '—' }}</td></tr>
     <tr>
         <td class="label">Ubicación actual</td>
         <td colspan="3">{{ $asset->is_off_premises ? 'Fuera de las instalaciones: ' . $asset->off_premises_location : ($asset->currentPlace?->fullName() ?? '—') }}</td>

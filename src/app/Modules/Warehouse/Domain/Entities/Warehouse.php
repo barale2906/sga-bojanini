@@ -13,6 +13,8 @@ class Warehouse
         private ?string $address = null,
         private ?string $description = null,
         private bool $isActive = true,
+        private ?int $siteId = null,
+        private ?string $siteName = null,
     ) {}
 
     public function getId(): ?int
@@ -38,6 +40,17 @@ class Warehouse
     public function getDescription(): ?string
     {
         return $this->description;
+    }
+
+    public function getSiteId(): ?int
+    {
+        return $this->siteId;
+    }
+
+    /** Nombre de la sede, solo de lectura. */
+    public function getSiteName(): ?string
+    {
+        return $this->siteName;
     }
 
     public function isActive(): bool
